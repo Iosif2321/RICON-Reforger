@@ -86,9 +86,8 @@ class RICON_MediaIngress
 		if (!lease || !lease.MatchesSource(binding.m_iPlayerId, binding.m_iPlayerGeneration, binding.m_iDeviceId,
 			binding.m_iNetworkTypeId, binding.m_iChannelId))
 			return null;
-		RICON_LifecycleDevice device = lifecycle.QueryDevice(binding.m_iDeviceId, nowMs);
-		if (!device || !device.m_bPowered || !device.CanAccess(binding.m_iPlayerId)
-			|| !device.Allows(binding.m_iNetworkTypeId, binding.m_iChannelId))
+		if (!lifecycle.CanUsePoweredDevice(binding.m_iDeviceId, binding.m_iPlayerId,
+			binding.m_iNetworkTypeId, binding.m_iChannelId, nowMs))
 			return null;
 		return lease;
 	}

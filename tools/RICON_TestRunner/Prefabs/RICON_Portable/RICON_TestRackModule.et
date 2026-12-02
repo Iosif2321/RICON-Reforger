@@ -1,0 +1,7 @@
+GenericEntity {
+	ID "0BE074AF45514F16"
+	components {
+		RICON_RadioModuleItemComponent "{53B31AC3261F4F14}" {
+		}
+	}
+}

@@ -1,6 +1,23 @@
 GenericEntity {
  ID "209E526D64B141D0"
  components {
+  ActionsManagerComponent "{E26A17C070A00069}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A0006A}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A0006B}" { Offset 0 0.25 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00068}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
+  RplComponent "{E26A17C070A0006D}" {}
   RICON_JammerComponent "{E808C493F9534440}" {
   }
  }

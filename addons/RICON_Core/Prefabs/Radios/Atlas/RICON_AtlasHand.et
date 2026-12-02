@@ -1,0 +1,6 @@
+GenericEntity : "{40B8B559FB29ADCA}Prefabs/Radios/RICON_DemoPocket.et" {
+ ID "D5C735A9103B9C29"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "" }
+ }
+}

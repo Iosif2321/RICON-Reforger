@@ -1,0 +1,19 @@
+GenericEntity : "{1284F9C5D25E263E}Prefabs/Props/Crates/CardboardBox/CardboardBox_01.et" {
+ ID "4A9D91A32A334D8A"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "bench" }
+  RplComponent "{09044D8BDEF01352}" {}
+  ActionsManagerComponent "{508AB5952B584B2E}" {
+   ActionContexts {
+    UserActionContext "{FA2A7C09958930EE}" {
+     ContextName "ricon_atlas"
+     Position PointInfo "{42077B4C462461EC}" { Offset 0 0.12 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenAtlasAction "{CCEDEEC5E35088B4}" { ParentContextList { "ricon_atlas" } }
+   }
+  }
+ }
+}

@@ -1,0 +1,26 @@
+GenericEntity {
+ ID "5DE11A79A03DC902"
+ components {
+  ActionsManagerComponent "{E26A17C070A00059}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A0005A}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A0005B}" { Offset 0 0.25 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00058}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
+  RICON_WiredPanelAnchorComponent "{E26A17C070A0005C}" {}
+  RplComponent "{E26A17C070A0005D}" {}
+  RICON_MeshNodeComponent "{7C4C0D3BE52190B2}" {
+   m_bHasPacketRadio 0
+  }
+ }
+}

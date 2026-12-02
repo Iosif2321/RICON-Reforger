@@ -1,0 +1,45 @@
+GenericEntity : "{ABA12EC2F6D0F778}Prefabs/Props/Military/Compositions/USSR/RadioStation_USSR.et" {
+ ID "9C4E7A11B3020012"
+ components {
+  SCR_EditableEntityComponent "{9C4E7A11B3020013}" : "{996046FE206C699A}Prefabs/Editor/Components/Default_SCR_EditableEntityComponent.ct" {
+   m_UIInfo SCR_EditableEntityUIInfo "{9C4E7A11B3020014}" {
+    Name "RICON Телеграф / RTTY (Ф-15, Ф-16)"
+   }
+  }
+  RICON_TelegraphTerminalComponent "{9C4E7A11B3020015}" {
+   m_fCwWpm 20
+   m_fBfoPitchHz 700
+   m_fCwFilterBwHz 250
+   m_fRttyBaudRate 50
+   m_bGroundRodInstalled 0
+  }
+  ActionsManagerComponent "{5CB6D5B110622410}" {
+   ActionContexts {
+    UserActionContext "{9C4E7A11B3020017}" {
+     ContextName "ricon_telegraph_panel"
+     Position PointInfo "{9C4E7A11B3020018}" {
+      Offset 0 1 0
+     }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00050}" {
+     ParentContextList {
+      "ricon_telegraph_panel"
+     }
+    }
+    RICON_TelegraphToggleGroundRodAction "{9C4E7A11B3020019}" {
+     ParentContextList {
+      "ricon_telegraph_panel"
+     }
+    }
+    RICON_TelegraphTransmitAction "{9C4E7A11B302001A}" {
+     ParentContextList {
+      "ricon_telegraph_panel"
+     }
+    }
+   }
+  }
+ }
+}

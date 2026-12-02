@@ -1,0 +1,9 @@
+GenericEntity : "{44735C29D1FEA086}Prefabs/Radios/RICON_DemoManpack.et" {
+ ID "2EF16379A0B4DC58"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "station-rt1523" }
+  RICON_GameRadioEquipmentComponent "{2AA136DD2CC5B9A2}" {
+   m_bModernUSPanel 1
+  }
+ }
+}

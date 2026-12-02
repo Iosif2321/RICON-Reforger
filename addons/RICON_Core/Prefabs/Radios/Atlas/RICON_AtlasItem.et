@@ -1,0 +1,18 @@
+GenericEntity : "{C95E11C60810F432}Prefabs/Items/Core/Item_Base.et" {
+ ID "198293112E82A1D0"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "" }
+  ActionsManagerComponent "{508AB5952B584B2E}" {
+   ActionContexts {
+    UserActionContext "{FA2A7C09958930EE}" {
+     ContextName "ricon_atlas"
+     Position PointInfo "{42077B4C462461EC}" { Offset 0 0.12 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenAtlasAction "{CCEDEEC5E35088B4}" { ParentContextList { "ricon_atlas" } }
+   }
+  }
+ }
+}

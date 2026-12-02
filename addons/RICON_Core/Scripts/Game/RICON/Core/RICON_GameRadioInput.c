@@ -19,9 +19,11 @@ class RICON_GameRadioInputSource
 		RICON_GameRadioInputSelection selection, int deviceHint) { return false; }
 	bool RequestStop(int requestId, int holdToken, int requestSeq, RICON_GameRadioPttContext context, int leaseId) { return false; }
 	bool SupportsRenewalV3() { return false; }
+	bool SupportsTimeoutRecovery() { return false; }
 	bool RequestRenew(int requestId, int holdToken, int leaseId, int requestSeq, RICON_GameRadioPttContext expected) { return false; }
 	bool SupportsCancelV2() { return false; }
 	bool RequestCancel(int requestId, int holdToken, int requestSeq, int cancelStartSeq, RICON_GameRadioPttContext context) { return false; }
+	bool ResetCancelReplyWindow(int holdToken, int requestSeq, int cancelStartSeq, RICON_GameRadioPttContext context) { return true; }
 	void Release(int holdToken) {}
 }
 
@@ -31,16 +33,21 @@ class RICON_GameRadioInputOwner
 	protected ref RICON_GameRadioInputSource m_Source;
 	protected ref RICON_GameRadioInputSelection m_Selection;
 	protected ref RICON_GameRadioPttContext m_Context, m_CanceledContext;
+	protected ref RICON_GameRadioInputSelection m_RecoverySelection;
+	protected ref RICON_GameRadioPttContext m_RecoveryContext;
 	protected int m_iPhase, m_iPendingRequest, m_iHoldToken, m_iLeaseId, m_iDeviceHint;
 	protected int m_iRequestSerial, m_iHoldSerial, m_iSequenceSerial;
 	protected int m_iPendingBudget, m_iBeganAt = -1, m_iLastNow = -1, m_iStartSentAt = -1, m_iLeaseBudget;
 	protected int m_iRenewConfirmedAt = -1, m_iRenewConfirmedBudget, m_iRenewRequest, m_iRenewSequence, m_iRenewSentAt = -1;
+	protected int m_iEarlierRenewRequest, m_iEarlierRenewSentAt = -1;
+	protected int m_iRenewSends;
 	protected bool m_bRenewAttempted;
 	protected int m_iCanceledRequest, m_iCanceledHold, m_iCanceledMethod, m_iCanceledLease;
 	protected int m_iStartSequence, m_iStartRequest, m_iCanceledTargetSeq, m_iCanceledStartRequest, m_iCanceledStopRequest;
 	protected int m_iCancelSequence, m_iCancelAttempts, m_iCancelBeganAt = -1, m_iCancelLastAt = -1, m_iCleanupBeganAt = -1;
 	protected ref array<int> m_CancelRequests = {};
 	protected bool m_bKeyDown, m_bWanted, m_bClosed;
+	protected bool m_bRecoveryUsed;
 	protected string m_sStatus = "IDLE";
 
 	bool Configure(RICON_GameRadioInputSource source, int pendingBudgetMs = 1500)
@@ -49,9 +56,12 @@ class RICON_GameRadioInputOwner
 		m_Source = source; m_iPendingBudget = pendingBudgetMs;
 		return true;
 	}
-	static bool ShouldConsume(bool configured, bool hasOwnHold) { return configured || hasOwnHold; }
+	static bool ShouldConsume(bool configured, bool hasOwnHold, bool exclusiveRadio = false)
+	{
+		return configured || hasOwnHold || exclusiveRadio;
+	}
 	bool OwnsInput() { return m_bKeyDown || m_iPhase != IDLE || m_CanceledContext != null; }
-	bool NeedsTick() { return !m_bClosed && (m_iPhase != IDLE || m_CanceledContext != null); }
+	bool NeedsTick() { return !m_bClosed && (m_iPhase != IDLE || m_CanceledContext != null || m_RecoverySelection != null); }
 	string Status() { return m_sStatus; }
 	bool ActiveControl()
 	{
@@ -113,30 +123,43 @@ class RICON_GameRadioInputOwner
 		m_iRenewRequest = 0;
 		m_iRenewSequence = 0;
 		m_iRenewSentAt = -1;
+		m_iEarlierRenewRequest = 0;
+		m_iEarlierRenewSentAt = -1;
+		m_iRenewSends = 0;
 	}
 
 	protected void TryRenew(int holdToken, int leaseId, int nowMs)
 	{
-		// One attempt per confirmed window. A lost or negative ACK leaves that window in force.
-		if (!HoldingLease(holdToken, leaseId) || m_bRenewAttempted || !m_Source.SupportsRenewalV3() || !m_Context) return;
-		if (ConfirmedLeaseRemaining(nowMs) > Math.Max(1, ConfirmedLeaseBudget() / 2)) return;
+		if (!HoldingLease(holdToken, leaseId) || !m_Source.SupportsRenewalV3() || !m_Context) return;
+		// Retry only the same operation so the authority can return its cached result.
+		if (m_bRenewAttempted && (m_iRenewSequence <= 0 || m_iRenewSends >= 2 || nowMs - m_iRenewSentAt < 250)) return;
+		int budgetMs = ConfirmedLeaseBudget();
+		if (ConfirmedLeaseRemaining(nowMs) > budgetMs - budgetMs / 3) return;
 		ref RICON_GameRadioPttContext context = m_Context;
 		nowMs = ReadNow();
 		if (!HoldingLease(holdToken, leaseId) || m_Context != context || ConfirmedLeaseRemaining(nowMs) <= 0) return;
-		m_bRenewAttempted = true;
-		int requestId = NextRequest(), sequence = NextSequence();
-		if (requestId <= 0 || sequence <= 0) return;
+		if (!m_bRenewAttempted)
+		{
+			m_bRenewAttempted = true;
+			m_iRenewSequence = NextSequence();
+		}
+		int requestId = NextRequest();
+		if (requestId <= 0 || m_iRenewSequence <= 0) return;
+		m_iRenewSends++;
+		m_iEarlierRenewRequest = m_iRenewRequest;
+		m_iEarlierRenewSentAt = m_iRenewSentAt;
 		m_iRenewRequest = requestId;
-		m_iRenewSequence = sequence;
 		m_iRenewSentAt = nowMs;
-		bool sent = m_Source.RequestRenew(requestId, holdToken, leaseId, sequence, context);
-		if (!sent && m_iRenewRequest == requestId) ClearPendingRenew();
+		bool sent = m_Source.RequestRenew(requestId, holdToken, leaseId, m_iRenewSequence, context);
+		if (!sent && m_iRenewRequest == requestId) m_iRenewRequest = 0;
 	}
 
 	protected bool MatchesRenewReply(RICON_GameRadioRenewReply reply)
 	{
-		if (!reply || m_iRenewRequest <= 0 || !HoldingLease(reply.m_iHoldToken, reply.m_iLeaseId)) return false;
-		if (reply.m_iRequestId != m_iRenewRequest || reply.m_iRequestSeq != m_iRenewSequence) return false;
+		if (!reply || reply.m_iRequestId <= 0 || !HoldingLease(reply.m_iHoldToken, reply.m_iLeaseId)
+			|| reply.m_iRequestSeq != m_iRenewSequence) return false;
+		if (reply.m_iRequestId != m_iRenewRequest
+			&& (!reply.m_bAccepted || reply.m_iRequestId != m_iEarlierRenewRequest)) return false;
 		return m_Context && reply.m_Context && m_Context.Same(reply.m_Context);
 	}
 
@@ -144,16 +167,17 @@ class RICON_GameRadioInputOwner
 	{
 		ref RICON_GameRadioInputOwner held = this;
 		if (!MatchesRenewReply(reply)) return;
+		bool earlier = reply.m_iRequestId == m_iEarlierRenewRequest;
 		bool accepted = reply.m_bAccepted && (reply.m_eCode == RICON_ELifecycleResult.OK || reply.m_eCode == RICON_ELifecycleResult.DUPLICATE);
 		if (!accepted || reply.m_iServerNowMs < 0 || reply.m_iDeadlineMs <= reply.m_iServerNowMs || reply.m_iDeadlineMs >= int.MAX)
 		{
-			ClearPendingRenew();
+			if (!earlier) ClearPendingRenew();
 			return;
 		}
 		int budget = reply.m_iDeadlineMs - reply.m_iServerNowMs;
 		if (budget > 60000)
 		{
-			ClearPendingRenew();
+			if (!earlier) ClearPendingRenew();
 			return;
 		}
 		bool current = CurrentSelection(reply.m_iHoldToken);
@@ -161,10 +185,13 @@ class RICON_GameRadioInputOwner
 		if (current) current = m_Source.LeaseCurrent(m_Context, reply.m_iHoldToken, reply.m_iLeaseId);
 		int nowMs = ReadNow();
 		if (!MatchesRenewReply(reply)) return;
+		earlier = reply.m_iRequestId == m_iEarlierRenewRequest;
 		int sentAt = m_iRenewSentAt;
-		ClearPendingRenew();
+		if (earlier) sentAt = m_iEarlierRenewSentAt;
 		int previous = ConfirmedLeaseRemaining(nowMs);
-		if (!current || previous <= 0 || LeaseRemaining(nowMs, sentAt, budget) <= previous) return;
+		bool extendsLease = current && previous > 0 && LeaseRemaining(nowMs, sentAt, budget) > previous;
+		if (!earlier || extendsLease) ClearPendingRenew();
+		if (!extendsLease) return;
 		m_iRenewConfirmedAt = sentAt;
 		m_iRenewConfirmedBudget = budget;
 		m_bRenewAttempted = false;
@@ -216,6 +243,10 @@ class RICON_GameRadioInputOwner
 		m_iCancelBeganAt = -1; m_iCancelLastAt = -1; m_CancelRequests.Clear();
 		m_sStatus = "CANCEL_PENDING";
 	}
+	protected bool CancelBudgetExhausted(int nowMs)
+	{
+		return m_iCancelAttempts >= 3 || (m_iCancelBeganAt >= 0 && nowMs - m_iCancelBeganAt >= m_iPendingBudget);
+	}
 	protected void TryCancel()
 	{
 		if (m_bClosed || !m_Source || !m_CanceledContext || m_iCanceledMethod != RICON_ELifecycleMethod.PTT_CANCEL) return;
@@ -223,7 +254,7 @@ class RICON_GameRadioInputOwner
 		if (nowMs < 0) { m_sStatus = "CANCEL_BAD_TIME"; return; }
 		if (m_iCancelBeganAt < 0) m_iCancelBeganAt = nowMs;
 		if (m_iCancelSequence <= m_iCanceledTargetSeq) { m_sStatus = "CANCEL_COUNTER_LIMIT"; return; }
-		if (m_iCancelAttempts >= 3 || nowMs - m_iCancelBeganAt >= m_iPendingBudget) { m_sStatus = "CANCEL_ACK_UNCERTAIN"; return; }
+		if (CancelBudgetExhausted(nowMs)) { m_sStatus = "CANCEL_ACK_UNCERTAIN"; return; }
 		if (m_iCancelLastAt >= 0 && nowMs - m_iCancelLastAt < 250) return;
 		ref RICON_GameRadioPttContext context = m_CanceledContext;
 		int holdToken = m_iCanceledHold, sequence = m_iCancelSequence, target = m_iCanceledTargetSeq;
@@ -269,16 +300,65 @@ class RICON_GameRadioInputOwner
 			m_iCanceledTargetSeq = m_iStartSequence; m_iCanceledStartRequest = m_iPendingRequest;
 			PrepareCancel();
 		}
-		if (!keepLateCleanup) ClearCanceled();
+		if (!keepLateCleanup)
+		{
+			ClearCanceled();
+			DiscardRecovery();
+		}
+		bool keepSelection = selection && selection == m_RecoverySelection;
 		m_bWanted = false; m_iPhase = IDLE; m_iPendingRequest = 0;
 		m_Selection = null; m_Context = null; m_iLeaseId = 0; m_iDeviceHint = 0;
 		m_iBeganAt = -1; m_iStartSentAt = -1; m_iLeaseBudget = 0; m_sStatus = status;
 		m_iRenewConfirmedAt = -1; m_iRenewConfirmedBudget = 0; m_bRenewAttempted = false;
 		ClearPendingRenew();
 		if (m_Source && holdToken > 0) m_Source.Release(holdToken);
-		if (selection) selection.Close();
+		if (selection && !keepSelection) selection.Close();
 		if (m_iCanceledMethod == RICON_ELifecycleMethod.PTT_CANCEL) TryCancel();
 		else StopHeld(context, holdToken, leaseId, keepLateCleanup);
+	}
+
+	protected void DiscardRecovery()
+	{
+		ref RICON_GameRadioInputSelection selection = m_RecoverySelection;
+		m_RecoverySelection = null;
+		m_RecoveryContext = null;
+		if (selection && selection != m_Selection) selection.Close();
+	}
+
+	protected void CancelExpiredHold(string status)
+	{
+		if (!m_bRecoveryUsed && m_bKeyDown && m_bWanted && m_Context && m_Selection && m_Source.SupportsTimeoutRecovery())
+		{
+			m_bRecoveryUsed = true;
+			m_RecoverySelection = m_Selection;
+			m_RecoveryContext = m_Context;
+		}
+		Cancel(status);
+	}
+
+	protected void RecoverHeldInput()
+	{
+		ref RICON_GameRadioInputSelection selection = m_RecoverySelection;
+		ref RICON_GameRadioPttContext context = m_RecoveryContext;
+		if (!selection || !context || m_CanceledContext) return;
+		bool current = m_Source.ContextCurrent(context) && m_Source.SelectionCurrent(selection);
+		int nowMs = ReadNow();
+		if (m_RecoverySelection != selection || m_RecoveryContext != context || m_iPhase != IDLE || m_CanceledContext) return;
+		if (!current || !m_bKeyDown || nowMs < 0 || m_iHoldSerial >= int.MAX)
+		{
+			DiscardRecovery();
+			return;
+		}
+		m_RecoverySelection = null;
+		m_RecoveryContext = null;
+		m_Selection = selection;
+		m_Context = context;
+		m_bWanted = true;
+		m_iHoldToken = ++m_iHoldSerial;
+		m_iStartSequence = 0;
+		m_iStartRequest = 0;
+		m_iBeganAt = nowMs;
+		RequestRadio();
 	}
 
 	bool Down(RICON_GameRadioInputSelection selection)
@@ -296,6 +376,7 @@ class RICON_GameRadioInputOwner
 			return false;
 		}
 		m_bKeyDown = true; m_bWanted = true; m_Selection = selection;
+		m_bRecoveryUsed = false;
 		m_iStartSequence = 0; m_iStartRequest = 0;
 		if (m_iHoldSerial >= int.MAX) { Cancel("COUNTER_LIMIT"); return false; }
 		m_iHoldSerial++; m_iHoldToken = m_iHoldSerial;
@@ -315,9 +396,28 @@ class RICON_GameRadioInputOwner
 	void Up()
 	{
 		ref RICON_GameRadioInputOwner held = this;
+		bool released = m_bKeyDown;
 		m_bKeyDown = false;
-		if (m_bClosed || m_iPhase == IDLE) return;
-		Cancel("RELEASED");
+		DiscardRecovery();
+		if (m_bClosed) return;
+		if (m_iPhase != IDLE)
+		{
+			Cancel("RELEASED");
+			return;
+		}
+		if (!released || !m_CanceledContext || m_iCanceledMethod != RICON_ELifecycleMethod.PTT_CANCEL) return;
+		int nowMs = ReadNow();
+		if (nowMs < 0 || !m_CanceledContext || m_iCanceledMethod != RICON_ELifecycleMethod.PTT_CANCEL
+			|| !CancelBudgetExhausted(nowMs)) return;
+		ref RICON_GameRadioPttContext canceled = m_CanceledContext;
+		if (!m_Source.ResetCancelReplyWindow(m_iCanceledHold, m_iCancelSequence, m_iCanceledTargetSeq, canceled)
+			|| m_bClosed || m_CanceledContext != canceled) return;
+		// Retry the same barrier after a release, keeping the last send time for rate limiting.
+		m_iCancelAttempts = 0;
+		m_iCancelBeganAt = -1;
+		m_CancelRequests.Clear();
+		m_sStatus = "CANCEL_PENDING";
+		Tick(false);
 	}
 	void LoseScope()
 	{
@@ -337,7 +437,11 @@ class RICON_GameRadioInputOwner
 		if (m_bClosed || !m_Source) return;
 		if (m_iPhase == IDLE)
 		{
-			if (m_CanceledContext && m_Source.ScopeLost(m_CanceledContext)) { ClearCanceled(); m_sStatus = "SCOPE_LOST"; return; }
+			ref RICON_GameRadioInputSelection selection = m_RecoverySelection;
+			if (selection && !m_Source.SelectionCurrent(selection) && m_RecoverySelection == selection) DiscardRecovery();
+			if (m_bClosed || m_iPhase != IDLE) return;
+			if (!m_CanceledContext) { RecoverHeldInput(); return; }
+			if (m_Source.ScopeLost(m_CanceledContext)) { ClearCanceled(); DiscardRecovery(); m_sStatus = "SCOPE_LOST"; return; }
 			if (m_iCanceledMethod == RICON_ELifecycleMethod.PTT_CANCEL) { TryCancel(); return; }
 			if (m_CanceledContext && m_iCanceledMethod == RICON_ELifecycleMethod.PTT_STOP)
 			{
@@ -361,14 +465,19 @@ class RICON_GameRadioInputOwner
 		if (m_iPhase == ACTIVE)
 		{
 			if (ConfirmedLeaseRemaining(nowMs) <= 0)
-				{ Cancel("LEASE_EXPIRED"); return; }
+				{ CancelExpiredHold("LEASE_EXPIRED"); return; }
 			int holdToken = m_iHoldToken, leaseId = m_iLeaseId;
 			bool active = m_Source.LeaseCurrent(m_Context, holdToken, leaseId);
 			if (!HoldingLease(holdToken, leaseId)) return;
 			if (!active) { Cancel("LEASE_NOT_CURRENT"); return; }
 			if (allowRenewal) TryRenew(holdToken, leaseId, nowMs);
 		}
-		else if (m_iBeganAt < 0 || nowMs - m_iBeganAt >= m_iPendingBudget) Cancel("PENDING_TIMEOUT");
+		else if (m_iBeganAt < 0) Cancel("PENDING_TIMEOUT");
+		else if (nowMs - m_iBeganAt >= m_iPendingBudget)
+		{
+			if (m_iPhase == START) CancelExpiredHold("PENDING_TIMEOUT");
+			else Cancel("PENDING_TIMEOUT");
+		}
 	}
 
 	protected void RequestRadio()
@@ -453,12 +562,19 @@ class RICON_GameRadioInputOwner
 		bool selected = CurrentSelection(holdToken);
 		if (!Waiting(START, reply.m_iRequestId, holdToken) || !m_bWanted) return;
 		int nowMs = ReadNow();
-		if (!selected || nowMs < 0 || m_iBeganAt < 0 || nowMs - m_iBeganAt >= m_iPendingBudget)
+		if (!selected || nowMs < 0 || m_iBeganAt < 0)
 			{ Cancel("START_CANCELED"); return; }
+		if (nowMs - m_iBeganAt >= m_iPendingBudget) { CancelExpiredHold("START_CANCELED"); return; }
 		if (!reply.m_bActive || m_iLeaseId <= 0 || reply.m_iServerNowMs < 0 || reply.m_iDeadlineMs <= reply.m_iServerNowMs)
-			{ Cancel("START_NOT_ACTIVE"); return; }
+		{
+			if (reply.m_bProcessed && reply.m_bHasLease && reply.m_eLeaseState == RICON_ETransmitLeaseState.EXPIRED)
+				CancelExpiredHold("START_NOT_ACTIVE");
+			else Cancel("START_NOT_ACTIVE");
+			return;
+		}
 		m_iLeaseBudget = reply.m_iDeadlineMs - reply.m_iServerNowMs;
-		if (m_iStartSentAt < 0 || nowMs - m_iStartSentAt >= m_iLeaseBudget) { Cancel("LEASE_EXPIRED"); return; }
+		if (m_iStartSentAt < 0) { Cancel("LEASE_EXPIRED"); return; }
+		if (nowMs - m_iStartSentAt >= m_iLeaseBudget) { CancelExpiredHold("LEASE_EXPIRED"); return; }
 		m_iPhase = ACTIVE; m_iPendingRequest = 0; m_sStatus = "ACTIVE_CONTROL_ONLY";
 	}
 	void OnCancelReply(RICON_GameRadioCancelReply reply)

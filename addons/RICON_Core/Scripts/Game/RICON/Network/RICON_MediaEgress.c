@@ -102,9 +102,8 @@ class RICON_MediaEgressQueue
 			|| lifecycle.GetPlayerConnectionId(listener) != route.m_iListenerConnectionId
 			|| lifecycle.GetPlayerGeneration(listener) != route.m_iListenerGeneration
 			|| lifecycle.GetPlayerEntityId(listener) != route.m_iListenerEntityId) return false;
-		RICON_LifecycleDevice rx = lifecycle.QueryDevice(route.m_iRxDeviceId, nowMs);
-		return rx && rx.m_bPowered && rx.CanAccess(listener)
-			&& rx.Allows(route.m_Source.m_iNetworkTypeId, route.m_Source.m_iChannelId);
+		return lifecycle.CanUsePoweredDevice(route.m_iRxDeviceId, listener,
+			route.m_Source.m_iNetworkTypeId, route.m_Source.m_iChannelId, nowMs);
 	}
 
 	bool Enqueue(RICON_QueuedMediaBlock block, int deadlineMs, int nowMs, RICON_TemporalRfBudget rfBudget = null,
@@ -133,7 +132,7 @@ class RICON_MediaEgressQueue
 		if (block.m_CaptureEnvelope) media.m_CaptureEnvelope = block.m_CaptureEnvelope.CloneEnvelope();
 		if (rfBudget) media.m_RfBudget = rfBudget.CloneBudget();
 		if (rfHistory) media.m_RfHistory = rfHistory.CloneEntry();
-		foreach (int byteValue : block.m_Bytes) media.m_Bytes.Insert(byteValue);
+		media.m_Bytes.InsertAll(block.m_Bytes);
 		RICON_MediaEgressItem item = new RICON_MediaEgressItem();
 		item.m_Block = media;
 		item.m_iDeadlineMs = deadlineMs;
@@ -152,9 +151,9 @@ class RICON_MediaEgressQueue
 			envelope.m_iUpperMs, envelope.m_iUpperSubUs, history.m_iValidFromMs, history.m_iValidUntilMs);
 	}
 
-	RICON_MediaEgressItem Take(RICON_MediaEgressRoute current, int nowMs)
+	RICON_MediaEgressItem Take(RICON_MediaEgressRoute current, int nowMs, int expiryAtMs = -1)
 	{
-		if (!PrepareHead(current, nowMs)) return null;
+		if (!PrepareHead(current, nowMs, expiryAtMs)) return null;
 		RICON_MediaEgressItem item = m_Queue[0];
 		m_Queue.RemoveOrdered(0);
 		item.m_Route = m_Route.CloneRoute();
@@ -162,9 +161,9 @@ class RICON_MediaEgressQueue
 	}
 
 	//! Read metadata of the first unexpired block without taking its payload.
-	RICON_MediaEgressItem ReadHead(RICON_MediaEgressRoute current, int nowMs)
+	RICON_MediaEgressItem ReadHead(RICON_MediaEgressRoute current, int nowMs, int expiryAtMs = -1)
 	{
-		if (!PrepareHead(current, nowMs)) return null;
+		if (!PrepareHead(current, nowMs, expiryAtMs)) return null;
 		RICON_MediaEgressItem head = m_Queue[0];
 		RICON_MediaEgressItem preview = new RICON_MediaEgressItem();
 		preview.m_iDeadlineMs = head.m_iDeadlineMs;
@@ -183,11 +182,12 @@ class RICON_MediaEgressQueue
 		return preview;
 	}
 
-	protected bool PrepareHead(RICON_MediaEgressRoute current, int nowMs)
+	protected bool PrepareHead(RICON_MediaEgressRoute current, int nowMs, int expiryAtMs)
 	{
 		if (!ObserveTime(nowMs)) return false;
 		if (!m_Route.Same(current) || !EndpointsCurrent(nowMs)) { Close(); return false; }
-		while (!m_Queue.IsEmpty() && nowMs >= m_Queue[0].m_iDeadlineMs) m_Queue.RemoveOrdered(0);
+		int expiryNowMs = Math.Max(nowMs, expiryAtMs);
+		while (!m_Queue.IsEmpty() && expiryNowMs >= m_Queue[0].m_iDeadlineMs) m_Queue.RemoveOrdered(0);
 		return !m_Queue.IsEmpty();
 	}
 

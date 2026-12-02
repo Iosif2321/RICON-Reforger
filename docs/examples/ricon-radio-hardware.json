@@ -10,9 +10,30 @@
     "rxGainDbi": "Усиление приёмной антенны в игровой модели, дБи.",
     "rxNoiseFigureDb": "Коэффициент шума приёмника, дБ. Неотрицательный. При увеличении расчётный шум растёт.",
     "rxSensitivityDbm": "Порог чувствительности в игровой модели, дБм. Более отрицательное значение соответствует более чувствительному приёмнику.",
-    "scope": "Опытные значения для игрового сценария. Частота и полоса задаются каналом сценария. Сервер читает файл при начале сценария."
+    "rxAdjacentRejectionDb": "Необязательное поле кандидата W05. Ослабление соседней передачи в серверной диагностике, дБ. Пример 45. При пропуске поля расчёт учитывает только перекрытие полос.",
+    "rxAdjacentBlockingThresholdDbm": "Необязательное поле кандидата W05. Уровень соседней передачи до ослабления, при котором журнал отмечает превышение порога. Пример -15 дБм. Требуется rxAdjacentRejectionDb.",
+    "scope": "Опытные значения для игрового сценария. Частота и полоса задаются каналом сценария. Сервер читает файл при начале сценария.",
+    "modules": "Необязательный блок записи рации. Укажите разъёмы antennaSocket и batterySocket, запас энергии reserveWh, потребление на приёме receiveW, потери unmatchedLossDb и непустой список allowed с уникальными id из отдельного файла ricon-radio-modules.json. Запись с id имеет приоритет над prefab целиком.",
+    "moduleBinding": "Список allowed задаёт совместимость. Установка конкретного блока выполняется отдельным вызовом серверного API. Остаток заряда относится к экземпляру батареи. Если в файле нет modules и racks, каталоги загружать не требуется.",
+    "racks": "Необязательный массив стоек. Запись выбирается по id объекта или полному prefab. Поле catalog задаёт mobile (ricon-radio-modules.json) либо station (ricon-station-modules.json). Каждый слот имеет уникальный id внутри стойки, kind, socket и непустой allowed из выбранного каталога. Заявленный радиотракт доступен после установки обязательных для него блоков.",
+    "radioOrdinal": "У radio и antenna — номер штатного RadioTransceiver с нуля. Интерком не входит в эту нумерацию. У gateway и ew поля radioOrdinal нет.",
+    "rackExamples": "Карманный и рюкзачный носители РЭП имеют по одному слоту ew. УАЗ имеет два радиотракта с отдельными антеннами, место для шлюза и отдельный слот РЭП. Урал и здание РЭП имеют самостоятельные слоты для служебной связи. Состояние блока ew регулируется отдельно.",
+    "channelMemory": "Необязательная политика памяти конкретной рации. banks и channelsPerBank ограничивают размеры модели, writable разрешает запись, minKHz и maxKHz задают пределы частот в кГц. Если файл установлен, отсутствие блока в выбранной записи отключает память. Без файла три учебных префаба включают память модели в пределах штатной сетки частот.",
+    "presets": "Необязательные начальные каналы. Нумерация bank, channel и radioOrdinal начинается с нуля. frequencyKHz должна соответствовать диапазону и шагу штатного трансивера. readOnly защищает ячейку от перезаписи. Примерные частоты предназначены для учебной сцены."
   },
   "radios": [
+    {
+      "_comment": "AN/PRC-163. Базовые учебные профили A и B. RF-параметры относятся к игровой модели.",
+      "prefab": "{A632BB790AC24BAD}Prefabs/Radios/RICON_PRC163.et",
+      "txPowerDbm": 30, "txGainDbi": 0, "rxGainDbi": 0, "rxNoiseFigureDb": 8, "rxSensitivityDbm": -110,
+      "channelMemory": {
+        "banks": 1, "channelsPerBank": 99, "writable": true, "minKHz": 30000, "maxKHz": 450000,
+        "presets": [
+          {"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": false},
+          {"bank": 0, "channel": 1, "radioOrdinal": 1, "frequencyKHz": 250000, "readOnly": false}
+        ]
+      }
+    },
     {
       "_comment": "Карманная AN/PRC-68 из RICON Radio Training, экземпляр 1",
       "id": "RICON_Pocket_1",
@@ -20,7 +41,26 @@
       "txGainDbi": -3,
       "rxGainDbi": -3,
       "rxNoiseFigureDb": 8,
-      "rxSensitivityDbm": -105
+      "rxSensitivityDbm": -105,
+      "modules": {
+        "antennaSocket": "pocket.antenna",
+        "batterySocket": "pocket.battery",
+        "reserveWh": 0.5,
+        "receiveW": 1.5,
+        "unmatchedLossDb": 12,
+        "allowed": ["pocket.demo.whip", "pocket.demo.wide", "pocket.demo.battery", "pocket.demo.battery_extended"]
+      },
+      "channelMemory": {
+        "banks": 2,
+        "channelsPerBank": 4,
+        "writable": true,
+        "minKHz": 38000,
+        "maxKHz": 38200,
+        "presets": [
+          {"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": true},
+          {"bank": 1, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38200, "readOnly": false}
+        ]
+      }
     },
     {
       "_comment": "Карманная AN/PRC-68 из RICON Radio Training, экземпляр 2",
@@ -38,7 +78,25 @@
       "txGainDbi": 0,
       "rxGainDbi": 0,
       "rxNoiseFigureDb": 6,
-      "rxSensitivityDbm": -112
+      "rxSensitivityDbm": -112,
+      "modules": {
+        "antennaSocket": "manpack.antenna",
+        "batterySocket": "manpack.battery",
+        "reserveWh": 1,
+        "receiveW": 3,
+        "unmatchedLossDb": 16,
+        "allowed": ["manpack.demo.whip", "manpack.demo.remote", "manpack.demo.battery", "manpack.demo.battery_extended"]
+      },
+      "channelMemory": {
+        "banks": 2,
+        "channelsPerBank": 4,
+        "writable": false,
+        "minKHz": 38000,
+        "maxKHz": 38200,
+        "presets": [
+          {"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": true}
+        ]
+      }
     },
     {
       "_comment": "Рюкзачная AN/PRC-77 из RICON Radio Training, экземпляр 2",
@@ -56,7 +114,18 @@
       "txGainDbi": 2,
       "rxGainDbi": 2,
       "rxNoiseFigureDb": 5,
-      "rxSensitivityDbm": -115
+      "rxSensitivityDbm": -115,
+      "channelMemory": {
+        "banks": 4,
+        "channelsPerBank": 16,
+        "writable": true,
+        "minKHz": 32000,
+        "maxKHz": 68000,
+        "presets": [
+          {"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": true},
+          {"bank": 0, "channel": 1, "radioOrdinal": 1, "frequencyKHz": 38200, "readOnly": false}
+        ]
+      }
     },
     {
       "_comment": "Автомобильная станция УАЗ из RICON Radio Training, экземпляр 2",
@@ -66,6 +135,165 @@
       "rxGainDbi": 2,
       "rxNoiseFigureDb": 5,
       "rxSensitivityDbm": -115
+    },
+    {
+      "_comment": "Карманная учебная станция, добавленная из каталога объектов без имени сценария",
+      "prefab": "{40B8B559FB29ADCA}Prefabs/Radios/RICON_DemoPocket.et",
+      "txPowerDbm": 30,
+      "txGainDbi": -3,
+      "rxGainDbi": -3,
+      "rxNoiseFigureDb": 8,
+      "rxSensitivityDbm": -105,
+      "channelMemory": {
+        "banks": 2,
+        "channelsPerBank": 8,
+        "writable": true,
+        "minKHz": 38000,
+        "maxKHz": 44000,
+        "presets": [{"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": false}]
+      }
+    },
+    {
+      "_comment": "Ранцевая учебная станция, добавленная из каталога объектов без имени сценария",
+      "prefab": "{44735C29D1FEA086}Prefabs/Radios/RICON_DemoManpack.et",
+      "txPowerDbm": 37,
+      "txGainDbi": 0,
+      "rxGainDbi": 0,
+      "rxNoiseFigureDb": 6,
+      "rxSensitivityDbm": -112,
+      "channelMemory": {
+        "banks": 4,
+        "channelsPerBank": 16,
+        "writable": true,
+        "minKHz": 38000,
+        "maxKHz": 44000,
+        "presets": [{"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": false}]
+      }
+    },
+    {
+      "_comment": "Оригинальная панель RICON по образцу AN/PRC-152A; модель предмета и игровое радио унаследованы от карманной учебной станции.",
+      "prefab": "{1D4C9F20B87A6E35}Prefabs/Radios/RICON_PanelPRC152A.et",
+      "txPowerDbm": 30,
+      "txGainDbi": -3,
+      "rxGainDbi": -3,
+      "rxNoiseFigureDb": 8,
+      "rxSensitivityDbm": -105,
+      "channelMemory": {
+        "banks": 2,
+        "channelsPerBank": 8,
+        "writable": true,
+        "minKHz": 38000,
+        "maxKHz": 44000,
+        "presets": [{"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": false}]
+      }
+    },
+    {
+      "_comment": "Оригинальная панель RICON по образцу RT-1523; модель предмета и игровое радио унаследованы от ранцевой учебной станции.",
+      "prefab": "{A64BD21590FE378C}Prefabs/Radios/RICON_PanelRT1523.et",
+      "txPowerDbm": 37,
+      "txGainDbi": 0,
+      "rxGainDbi": 0,
+      "rxNoiseFigureDb": 6,
+      "rxSensitivityDbm": -112,
+      "channelMemory": {
+        "banks": 4,
+        "channelsPerBank": 16,
+        "writable": true,
+        "minKHz": 38000,
+        "maxKHz": 44000,
+        "presets": [{"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": false}]
+      }
+    },
+    {
+      "_comment": "Бортовая учебная станция на УАЗе, добавленном из каталога объектов без имени сценария",
+      "prefab": "{FD1338A6D0E6FE85}Prefabs/Radios/RICON_DemoVehicle.et",
+      "txPowerDbm": 43,
+      "txGainDbi": 2,
+      "rxGainDbi": 2,
+      "rxNoiseFigureDb": 5,
+      "rxSensitivityDbm": -115,
+      "channelMemory": {
+        "banks": 4,
+        "channelsPerBank": 16,
+        "writable": true,
+        "minKHz": 32000,
+        "maxKHz": 68000,
+        "presets": [
+          {"bank": 0, "channel": 0, "radioOrdinal": 0, "frequencyKHz": 38000, "readOnly": false},
+          {"bank": 0, "channel": 1, "radioOrdinal": 1, "frequencyKHz": 38200, "readOnly": false}
+        ]
+      }
+    }
+  ],
+  "racks": [
+    {
+      "prefab": "{A632BB790AC24BAD}Prefabs/Radios/RICON_PRC163.et", "catalog": "mobile",
+      "slots": [{"id": "mission", "kind": "terminal", "socket": "prc163.mission", "allowed": ["prc163.dtcs"]}]
+    },
+    {
+      "prefab": "{C94FE266B213400C}Prefabs/Radios/RICON_PortablePacketRelayPocket.et",
+      "catalog": "mobile",
+      "slots": [
+        {"id": "service", "kind": "gateway", "socket": "rack.service", "allowed": ["rack.service.wifi"]}
+      ]
+    },
+    {
+      "prefab": "{CA96D7424FFF406F}Prefabs/Radios/RICON_PortablePacketRelayManpack.et",
+      "catalog": "mobile",
+      "slots": [
+        {"id": "service", "kind": "gateway", "socket": "rack.service", "allowed": ["rack.service.wifi", "rack.service.ethernet", "rack.manpack.fiber", "rack.manpack.optical", "rack.service.satellite"]}
+      ]
+    },
+    {
+      "prefab": "{61A5CFD2A16C457B}Prefabs/Radios/RICON_PortableEwPocket.et",
+      "catalog": "mobile",
+      "slots": [
+        {"id": "ew", "kind": "ew", "socket": "pocket.ew", "allowed": ["rack.pocket.ew"]}
+      ]
+    },
+    {
+      "prefab": "{0ED5EA298C294E61}Prefabs/Radios/RICON_PortableEwManpack.et",
+      "catalog": "mobile",
+      "slots": [
+        {"id": "ew", "kind": "ew", "socket": "manpack.ew", "allowed": ["rack.manpack.ew"]}
+      ]
+    },
+    {
+      "prefab": "{FD1338A6D0E6FE85}Prefabs/Radios/RICON_DemoVehicle.et",
+      "catalog": "mobile",
+      "slots": [
+        {"id": "radio0", "kind": "radio", "socket": "uaz.radio", "allowed": ["rack.uaz.radio"], "radioOrdinal": 0},
+        {"id": "antenna0", "kind": "antenna", "socket": "uaz.antenna", "allowed": ["rack.uaz.antenna"], "radioOrdinal": 0},
+        {"id": "radio1", "kind": "radio", "socket": "uaz.radio", "allowed": ["rack.uaz.radio"], "radioOrdinal": 1},
+        {"id": "antenna1", "kind": "antenna", "socket": "uaz.antenna", "allowed": ["rack.uaz.antenna"], "radioOrdinal": 1},
+        {"id": "service", "kind": "gateway", "socket": "rack.service", "allowed": ["rack.service.ethernet", "rack.service.wifi"]},
+        {"id": "ew", "kind": "ew", "socket": "vehicle.ew", "allowed": ["rack.vehicle.ew"]}
+      ]
+    },
+    {
+      "prefab": "{5978412DAD443AF9}PrefabsEditable/RICON/E_RICON_Relay_Mast.et",
+      "catalog": "station",
+      "slots": [
+        {"id": "radio0", "kind": "radio", "socket": "mast.radio", "allowed": ["rack.mast.radio"], "radioOrdinal": 0},
+        {"id": "antenna0", "kind": "antenna", "socket": "mast.antenna", "allowed": ["rack.mast.antenna"], "radioOrdinal": 0},
+        {"id": "service", "kind": "gateway", "socket": "rack.service", "allowed": ["rack.service.fiber", "rack.service.optical"]}
+      ]
+    },
+    {
+      "prefab": "{30C2AE53E9A45E30}PrefabsEditable/RICON/E_RICON_Jammer_CommandTruck.et",
+      "catalog": "mobile",
+      "slots": [
+        {"id": "service", "kind": "gateway", "socket": "rack.service", "allowed": ["rack.service.ethernet", "rack.service.satellite"]},
+        {"id": "ew", "kind": "ew", "socket": "vehicle.ew", "allowed": ["rack.vehicle.ew"]}
+      ]
+    },
+    {
+      "prefab": "{BF5548EF11A94728}PrefabsEditable/RICON/E_RICON_Jammer_ControlTower.et",
+      "catalog": "station",
+      "slots": [
+        {"id": "service", "kind": "gateway", "socket": "rack.service", "allowed": ["rack.service.ethernet", "rack.service.fiber"]},
+        {"id": "ew", "kind": "ew", "socket": "station.ew", "allowed": ["rack.site.ew"]}
+      ]
     }
   ]
 }

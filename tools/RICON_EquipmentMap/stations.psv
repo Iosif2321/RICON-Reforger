@@ -1,0 +1,206 @@
+# id|Станция / вариант|Корпус|Опоры каталога (P переносные, S бортовые, A ассеты, C функции, U панели, R каталог RAD)|Позиции оснастки|Особенность
+prc68|AN/PRC-68|knob|P20 A205 R29|ant68 audio batt pouch|Механический селектор; отдельный нижний батарейный корпус. В игре память вынесена на сервисную планку.
+prc77|AN/PRC-77 · RT-841|packdial|P43 A210 A454 R30|ant77 h77 box77 frame bag77|Ручки частоты, радиоблок, съёмное батарейное отделение и переноска разнесены.
+r148|Р-148 «Малыш»|knob|A209 R31|ant r148op r148power straps|Компактная станция с выносной гарнитурой и ременной оснасткой.
+r107m|Р-107М|packdial|A211 A454 R32|ant handset r107body straps cover|Шкала настройки и защищаемая панель на ранцевом радиоблоке. Корпус ранца и источник питания выделены по техническому описанию.
+prc148-mbitr|AN/PRC-148 MBITR|keypad|P26 R33 C41|ant headset mbbat mbcharge va148|Базовое ручное исполнение MBITR; заводской автомобильный адаптер допускает также JEM.
+prc148-jem|AN/PRC-148 JEM|keypad|P27 A383 C27 C41 R33|ant headset mbbat mbcharge va148|Программируемая ручная станция. Совместимость с автомобильной корзиной проверена для MBITR/JEM.
+prr|H-4855 PRR · UK/PRC-343|personal|R35 C26|headset prrptt batt pouch|Персональный голосовой комплект с гарнитурой и двумя регуляторами.
+squadnet|Thales SquadNet|datahand|R36 C28|ant headset batt nwterminal pouch|Пользовательский терминал и носимая рация — отдельные предметы сборки; GPS входит в модель устройства.
+prc167|AN/PRC-167|packdigital|R37 P55 A387 C30|ant ant2 audio data mission167 batt frame|Два радиотракта и интерфейс внешнего модуля; конкретная общая позиция KIV-335A проверяется по паспорту модуля.
+sentry6110|Codan Sentry-H 6110-MP|packdigital|R38 C31 C61|ant codanh data batt frame|Ранцевый КВ-комплект. Сообщения и файлы относятся к поддерживаемому режиму данных.
+mpu5|Persistent Systems MPU5|mesh|R39 A248 C33|ant mpuptt data ethernet video batt|В документации различаются подключение звука, сеть данных и экран.
+m94de|Icom IC-M94DE|marine|R40 C47|ant ic-marine-audio ic-marine-batt ic-marine-kit|Переносная морская станция с защищённой клавиатурой, DSC и приёмом AIS.
+r123m|Р-123М|vehicle|R48 A215 A457|ant headset ru123p mount|Бортовая панель и точка взаимодействия экипажа. Снятие питания относится к радиоблоку.
+r130m1|Р-130М-1|vehicle|R49 A458|ant handset bp260 mount|Радиоблок и блок питания БП-260 в задании моделируются отдельными предметами.
+r168|Р-168-5УТЕ|vehicle|R50 C42|ant r168panel data dc mount|Тип удалённого управления указан в документации. Точное исполнение пульта для базовой 5УТЕ требует отдельного паспорта.
+soveron|Rohde & Schwarz SOVERON VR|vehicle|R51|ant panel data dc vrmount|Вторая игровая станция машины; для корпуса сверена заводская рама бортовой установки.
+mr6000r|Rohde & Schwarz M3AR MR6000R|air|R52 C46|ant m3ctrl dc rack|Бортовой радиоблок с вынесенной панелью.
+mr6000l|Rohde & Schwarz M3AR MR6000L|air|R52 C46|ant m3ctrl dc rack|В исполнении L имеется собственная панель; внешнее рабочее место учитывается отдельным подключением.
+prc68a|AN/PRC-68A|knob|P21|ant68 audio batt pouch|Под крышкой расположены элементы настройки, доступные оператору снаружи органы отделены.
+prc68bv|AN/PRC-68B(V)|handlcd|P22|ant68 audio bat68 pouch|Цифровое окно и кнопки; индекс варианта сохраняется.
+prc68bv2|AN/PRC-68B(V)2|handlcd|P22|ant68 audio bat68 pouch|Отдельная версия 68B; семейный адаптер не уравнивает диапазоны вариантов.
+prc126|AN/PRC-126|handlcd|P23 A206|ant68 audio batt pouch|Пятиразрядная индикация и зона громкоговорителя.
+prc128|AN/PRC-128|handlcd|P24|ant68 audio batt mount|Рама и панель родственны PRC-126; электрическая совместимость ограничена отдельными свидетельствами.
+prc136|AN/PRC-136|handlcd|P25|ant68 audio batt pouch|Самостоятельное исполнение персональной станции.
+prc148c|AN/PRC-148C IMBITR|keypad|P28|ant audio data batt pouch|Двухканальное семейство Leader Radio. Аксессуары более ранней MBITR требуют отдельной сверки.
+prc148d|AN/PRC-148D IMBITR|keypad|P29|ant audio data batt pouch|Отдельное исполнение D по реестру производителя.
+prc148e1|AN/PRC-148E V1|keypad|P30|ant audio data batt pouch|Вариант V1 имеет собственную заводскую карточку.
+prc148e3|AN/PRC-148E V3|keypad|P30|ant audio data batt pouch|Вариант V3 имеет собственную заводскую карточку.
+prc148f|AN/PRC-148F IMBITR|keypad|P31|ant audio data batt pouch|Комплектация привязана к обозначению F.
+prc152|AN/PRC-152|keypad|P32|ant audio batt pouch|Фотография показывает носимый комплект. Питающий адаптер версии 152A автоматически не назначен.
+prc152a|AN/PRC-152A|keypad|P33 U25|ant audio panel power152 pouch|Самостоятельное исполнение 152A, лицевая клавиатура и опциональное удалённое управление.
+prc154|AN/PRC-154 Rifleman|personal|P34|ant headset batt pouch|Базовый носимый радиоблок семейства Rifleman.
+prc154a|AN/PRC-154A Rifleman|personal|P34 A561|ant headset batt clip|Для исполнения A в ТЗ выделены антенна, гарнитурный торец и зажим.
+prc161|AN/PRC-161 BATS-D|mesh|P35|terminal mount|В RICON — схематический корпус носимого терминала данных и внешний пользовательский экран.
+prc170|AN/PRC-170 Javelin|mesh|P37|terminal batt clip|В источнике различимы батарея и отдельная кабельная сборка к EUD.
+prc104|AN/PRC-104|packdial|P44|ant handset section104 batt104 frame|Раздельные секции комплекта и батарейный ящик.
+prc104a|AN/PRC-104A · RT-1209A|packdigital|P44|ant handset batt frame|У приёмопередатчика версии A есть цифровое окно.
+prc119|AN/PRC-119 · RT-1439|packdial|P45|ant handset batt frame|Ранец и вставленный в него приёмопередатчик различаются как предметы.
+rt1523|SINCGARS RT-1523 · ASIP|vehicle|P46 S12 U26|ant handset panel dc mount|Корпус ASIP и ранние варианты RT различаются; сохранён нативный игровой прототип панели.
+prc117f|AN/PRC-117F|packdigital|P47|ant audio data batt frame|Номенклатура исполнения F отделена от G.
+prc117g|AN/PRC-117G(V)1(C)|packdigital|P48 A562|ant audio data batt frame|Защитные рёбра, дисплей и собственный батарейный ящик по предметной карточке.
+prc150|AN/PRC-150|packdigital|P49|ant handset data batt frame|КВ-радиоблок со своей компоновкой органов управления.
+prc155|AN/PRC-155|packdigital|P50|ant ant2 data batt frame|Двухканальная ранцевая станция. Раздельные тракты не означают единый каталог аксессуаров.
+prc158|AN/PRC-158|packdigital|P51|ant ant2 audio data bat158 frame|Базовое исполнение учтено отдельно от версии C.
+prc158c|AN/PRC-158C|packdigital|P52|ant ant2 audio terminal batt frame|Внешний пользовательский интерфейс отделён от передней панели.
+prc160|AN/PRC-160(V)|packdigital|P53 A386|ant160 aud160 data160 power160 ctrl160 frame|В заводском перечне выделены антенный комплект, трубка, USB-кабель и батарейный бокс.
+prc162|AN/PRC-162|packdigital|P54|ant ant2 audio162 bat162 charge162 frame|Двухканальный ранцевый радиоблок семейства HMS.
+prc112|PRC-112|rescue|U42|ant batt pouch|Спасательная ручная рация. Фотография служит опорой общей формы.
+prc112b1|PRC-112B1|rescue|P63|ant batt pouch|Исторический музейный образец с собственной маркировкой.
+prc112g|PRC-112G HOOK2|rescue|P64|ant batt pouch|Лицевая часть и индикация версии G.
+prq7|AN/PRQ-7 CSEL|rescue|P65|ant batt pouch|Носимый терминал системы спасательной связи.
+prc171|AN/PRC-171 · RF-9820S|personal|P73|ant headset batt clip|Компактный радиоблок, пользовательские органы размещены на малой площади корпуса.
+tw750|TrellisWare TW Shadow 750|keypad|P74|ant audio data batt pouch|Носимая станция со встроенными органами управления.
+tw950|TrellisWare TW Shadow 950|mesh|P75|ant audio terminal tw950bat twcharge mount|Панель внешнего терминала отделена от состояния самого радиоблока.
+tw135|TrellisWare TW Shadow 135 HPR|relay|P76|ant data dc mount|Для стойки и машины документация предусматривает разные монтажные исполнения.
+tw860|TrellisWare TW Spirit 860|personal|P77|audio terminal mount|Компонент носимого комплекта с внешней кабельной оснасткой.
+tw875|TrellisWare TW Ghost 875|mesh|P78|terminal clip|Аккумулятор указан как встроенный, съёмная питающая кассета не вводится.
+vrc12|AN/VRC-12 · семейство|vehicle|S11 A214|ant handset dc mount|Бортовая система; в референсах отдельно выделен приёмопередатчик RT-524/VRC.
+rt524|RT-524/VRC|vehicle|A214 A457 S11|ant handset dc mount|Отдельный приёмопередатчик западного бортового комплекта.
+vrc111|AN/VRC-111 VAA|dock|S19 A388 C41|dock148 dock148b tray6352 dc|Два независимых места для двух адаптеров и съёмных станций, общая монтажная рама.
+vrc113|AN/VRC-113 CVA|dock|S20|cvaslot dc panel mount|Съёмная станция и лицевая панель адаптера представляют разные узлы.
+arc201|AN/ARC-201D|air|S24|ant panel dc rack|Авиационное исполнение SINCGARS.
+usc61|AN/USC-61 Digital Modular Radio|rack|U41|panel dc rack module|Корабельный многоканальный радиоблок в стоечном исполнении.
+prc349|Clansman UK/PRC-349 · RT 349|knob|A207|ant audio batt pouch|Верхняя панель и компактный чехол носимой станции.
+mq6|MQ-6|knob|A208|ant batt carry|Исполнение семейства AN/PRC-6 из предметного референса.
+prc6|AN/PRC-6|knob|A208|ant batt carry|Базовое обозначение семейства. Комплектация MQ-6 выделена отдельной строкой.
+r105m|Р-105М «Парус-3»|packdial|A212|ant handset batt straps|Историческая ранцевая станция; закрытая и рабочая укладки различаются.
+r108m|Р-108М «Парус-2»|packdial|A455|ant headset batt cover straps|В задании выделены крышка на петлях, шкала и отдельные защёлки.
+r159|Р-159|packdial|A213|ant headset batt frame|Ранцевый корпус с фронтальной панелью и защитными упорами.
+r173m|Р-173М|vehicle|A216|ant headset dc mount|Отдельный вариант бортовой панели и монтажа.
+rf10|Tesla RF-10 · TAKT-1|packdial|A385|ant handset batt straps|Станция представлена в каталоге ванильных прототипов отдельным исполнением.
+r148e|Р-148Э · кандидат FIA R-148E|knob|Q23 A209|ant headset batt straps|Соответствие прототипу отмечено кандидатом в каталоге RC03. Вариант не наследует численные параметры Р-148.
+prc320|Clansman UK/PRC-320|packdial|A456|ant handset batt frame|Ранец с защитными выступами и опорой полевой оснастки.
+prc351|Clansman UK/PRC-351|packdial|A456 A558|ant handset batt frame|Базовая ранцевая станция, используемая в сравнении с комплектом 352.
+prc352|Clansman UK/PRC-352|packdial|A558|ant handset batt clansamp frame|В задании исполнения 352 отдельно выделен добавочный усилительный блок.
+ws19|Wireless Set No. 19 Mk III|vehicle|A459|ant ws19ctrl headset dc mount|Исторический бортовой комплект с отдельным Control Unit Mk II.
+bc611|BC-611-D Handie-Talkie|knob|A554|ant batt carry|Исторический ручной аппарат; телефонная часть встроена в корпус.
+se125|SE-125|knob|A555|ant audio batt straps|Швейцарская переносная станция с собственным подвесом.
+prc350|Clansman UK/PRC-350|packdial|A556|ant audio batt straps|Малый ранцевый корпус, присоединяемый блок питания и ремни.
+prc25|AN/PRC-25 · RT-505/PRC-25|packdial|A557 A463|ant25 h25 batt frame|Ранний западный ранец, антенная и носимая части учитываются отдельно.
+prc47|AN/PRC-47 · RT-671/PRC-47|rack|A559|ant handset bb451 case3700|В источнике выделены транспортный кейс CY-3700 и питающая кассета BB-451/U.
+vrc353|Clansman UK/VRC-353|vehicle|A560|ant handset dc mount|Отдельная трубка, лицевая часть и монтажная рама бортовой станции.
+f3400d|Icom IC-F3400D|keypad|A563|ant ic-handmic ic-batt clip|Служебная переносная станция со съёмной батареей.
+f5400d|Icom IC-F5400D|vehicle|A564|ant mic5400 dc mount|Служебная бортовая станция с отдельным рабочим местом водителя.
+ws38|Wireless Set No. 38|personal|A630|ant headset batt straps|Историческая носимая станция из музейного комплекта.
+ws128|Wireless Set No. 128 Mk II|packdial|A631|ant headset batt straps|Переносимый комплект, привязанный к указанной версии Mk II.
+c13|C 13 Wireless Set|rack|A632|ant handset dc rack|Тяжёлый исторический радиоблок.
+f52d|Icom IC-F52D|handlcd|A633|ant ic-handmic ic-batt clip|Отдельная служебная модель со своим корпусом.
+prc7350|Thales AN/PRC-7350 · RT-2129|packdigital|A634|ant audio batt frame|В модельном задании выделена рама и нижнее крепление ранцевой станции.
+ic705|Icom IC-705|desktop|A635|ant hm243 power705 dc bag|Портативная любительская станция с собственным дисплеем.
+apx8500|Motorola APX 8500 · O2|vehicle|A636|ant o2 mic dc mount|Головка O2 вынесена из корпуса радиоблока.
+vrc132|Thales AN/VRC-132(V)1|dock|A637|host dc mount|Бортовой держатель съёмной станции; артикулы зависят от исполнения.
+ic9700|Icom IC-9700|desktop|A669|ant mic9700 spk9700 dc stand|Стационарный трансивер, в проекте также служит ориентиром для лицевой панели.
+prc10|AN/PRC-10|packdial|A733|ant handset batt straps|Исторический ранцевый комплект, в источнике показаны переноска и выход антенны.
+sever|Радиостанция «Север»|case|A734|ant key power case|Полевой исторический комплект с выносными принадлежностями.
+ic02at|Icom IC-02AT|handlcd|A735|ant audio batt clip|Верхние органы управления, штырь и нижняя секция питания.
+messenger130a|E. F. Johnson Messenger 130A|vehicle|A736|ant mic dc mount|Гражданская бортовая панель связи.
+midland77|Midland 77-149|vehicle|A737|ant mic dc mount|Гражданская рация в отдельной бортовой нише.
+sharp40|Sharp · 40-канальная CB, NMAH 1278399|vehicle|A738|ant mic dc mount|Модель по музейному предмету с комплектным микрофоном.
+midland70|Midland 70-340B|desktop|A739|ant mic power stand|Настольный гражданский пост связи.
+ws133|Wireless Station No. 133|vehicle|A749|ant audio dc mount|Радиопост на Jeep из архивной фотографии.
+ws153|Wireless Set No. 153|case|A656|ant handset power case|Исторический полевой радиоузел по архивной фотографии P02952.022; отдельный вариант переноски и размещения.
+ic905|Icom IC-905|desktop|A778|ic905rf hm243 dc stand|Управляющая панель и выносной радиоблок являются отдельными устройствами.
+artcom9661|ASELSAN ARTCom 9661 V/UHF|packdigital|C32|ant handset data power|Семейство вариантов; корпус и оснастку для игры уточняют по экземпляру.
+sentry6120|Codan Sentry-H 6120-BM|vehicle|C43|ant codanbm data dc mount|Один радиоблок с выбором совместимого ручного, настольного или выносного пульта.
+scg22|Sepura SCG22|vehicle|C55|ant panel mic dc mount|Бортовая станция с выносным рабочим местом.
+sc4200ep|Silvus StreamCaster SC4200EP|mesh|A249 A370|ant data power mount|Плоский корпус полевого сетевого радиоблока.
+lx5|Rajant BreadCrumb LX5|mesh|A250 A481|ant ethernet dc mount|Независимый узел пакетной сети в задании RICON.
+apx7500|Motorola APX 7500 Consolette|desktop|S84|ant mic power stand|Настольное исполнение диспетчерской радиостанции.
+pdr3500|Motorola PDR 3500|case|A237|ant power case|Комплект реле в переносном кейсе.
+slr1000|Motorola MOTOTRBO SLR 1000|relay|A238|ant dc mount|Компактный закрытый узел наружной установки.
+mastrv|L3Harris MASTR V|rack|A239|ant dc module rack|Базовая станция со сменными стоечными блоками.
+fr5300|Icom IC-FR5300|rack|A240|ant mic5300 dc module rack|Кассета радиореле в 19-дюймовой стойке.
+tkr750|Kenwood TKR-750|rack|A400|ant dc rack|Стоечное реле базовой станции.
+hr1065|Hytera HR1065|rack|A401|ant hr10mic dc rack|Стоечный ретранслятор профессиональной связи.
+fr5000|Icom IC-FR5000|rack|A575|ant fr5audio dc fr5unit rack|В задании указаны корпус 2U и кассета.
+nxr1700|Kenwood NXR-1700|rack|A576|ant dc rack|Отдельная релейная кассета.
+slr5500|Motorola MOTOTRBO SLR 5500|rack|A660|ant dc rack|Релейный модуль аппаратной.
+fr9020|Icom IC-FR9020|rack|A661|ant dc module rack|Альтернативный стоечный блок в каталоге ассетов.
+omega|Р-311 «Омега»|rx|A480 RAD58|ant phones power case|Приёмник, для игровой схемы передающий тракт отсутствует.
+icr30|Icom IC-R30|rxhand|A480 RAD59|ant phones rxbat rxcharge pouch|Отдельный переносной приёмник.
+icr8600|Icom IC-R8600|rx|A480 RAD60|ant phones power stand|Настольный приёмный пост.
+51j4|Collins 51J-4|rx|A578|ant phones power rack|Исторический приёмник с отдельной передней панелью.
+icr15|Icom IC-R15|rxhand|A782|ant phones rxbat rxcharge clip|Современный носимый приёмник.
+bcd436hp|Uniden BCD436HP|rxhand|A785|ant phones batt pouch|Ручной приёмник, помещён в отдельную от передающих раций группу.
+sat100|Icom IC-SAT100|satphone|A319|isat-audio isat-batt isat-charge clip|Носимый спутниковый голосовой терминал.
+sat100m|Icom IC-SAT100M|vehicle|A683|panel mic dc mount|Бортовой спутниковый комплект.
+iridium9575|Iridium Extreme 9575|satphone|A320|audio batt carry|Портативный спутниковый телефон.
+thuraya|Thuraya XT-PRO|satphone|A781|audio batt carry|Ручной спутниковый телефон с клавишами и экраном.
+lt3100|Lars Thrane LT-3100|vehicle|A684|remoteRF handset dc mount|Морской терминал с отдельным наружным узлом.
+inreach-mini|Garmin inReach Mini 2|rescue|A780|terminal carry|Переносной терминал сообщений; принадлежности выделены по роли.
+inreach-plus|Garmin inReach Messenger Plus|rescue|A417|terminal carry|Компактный спутниковый абонентский прибор.
+r409|Аппаратный блок Р-409|rack|A236|panel power module rack|Радиорелейная аппаратура, в ТЗ требуется макет корпуса и кассет.
+r140|Р-140 · аппаратная|rack|A389 A460|panel power module rack|Стойка и рабочее место полевой радиостанции.
+r142n|Р-142Н · аппаратная на ГАЗ-66|rack|A217 A460|panel power module rack|Аппаратный комплект командной машины как отдельный носитель.
+r145bm|Р-145БМ «Чайка»|rack|A218|panel power module rack|Историческая компоновка аппаратной на машине.
+r149|Р-149 БМРД|rack|A220|panel power module rack|Корпус и рабочие места как референс носителя.
+vrc87a|AN/VRC-87A|vehicle|S13 S12|rt antenna dc mount|Один установленный радиотракт. Суффикс A хранится отдельно; ведомость относится к группе A/D/F.
+vrc87d|AN/VRC-87D|vehicle|S13 S12|rt antenna dc mount|Один установленный радиотракт. Суффикс D хранится отдельно; ведомость относится к группе A/D/F.
+vrc87f|AN/VRC-87F|vehicle|S13 S12|rt antenna dc mount|Один установленный радиотракт. Суффикс F хранится отдельно; ведомость относится к группе A/D/F.
+vrc88a|AN/VRC-88A|vehicle|S14 S12|rt kitpack antenna dc mount|В составе предусмотрен вариант для спешивания. Суффикс A хранится отдельно; ведомость относится к группе A/D/F.
+vrc88d|AN/VRC-88D|vehicle|S14 S12|rt kitpack antenna dc mount|В составе предусмотрен вариант для спешивания. Суффикс D хранится отдельно; ведомость относится к группе A/D/F.
+vrc88f|AN/VRC-88F|vehicle|S14 S12|rt kitpack antenna dc mount|В составе предусмотрен вариант для спешивания. Суффикс F хранится отдельно; ведомость относится к группе A/D/F.
+vrc89a|AN/VRC-89A|vehicle|S15 S12|rt rt2 antenna dc mount|Два радиотракта в бортовой установке. Суффикс A хранится отдельно; ведомость относится к группе A/D/F.
+vrc89d|AN/VRC-89D|vehicle|S15 S12|rt rt2 antenna dc mount|Два радиотракта в бортовой установке. Суффикс D хранится отдельно; ведомость относится к группе A/D/F.
+vrc89f|AN/VRC-89F|vehicle|S15 S12|rt rt2 antenna dc mount|Два радиотракта в бортовой установке. Суффикс F хранится отдельно; ведомость относится к группе A/D/F.
+vrc90a|AN/VRC-90A|vehicle|S16 S12|rt amp antenna dc mount|Комплектация с бортовым усилением. Суффикс A хранится отдельно; ведомость относится к группе A/D/F.
+vrc90d|AN/VRC-90D|vehicle|S16 S12|rt amp antenna dc mount|Комплектация с бортовым усилением. Суффикс D хранится отдельно; ведомость относится к группе A/D/F.
+vrc90f|AN/VRC-90F|vehicle|S16 S12|rt amp antenna dc mount|Комплектация с бортовым усилением. Суффикс F хранится отдельно; ведомость относится к группе A/D/F.
+vrc91a|AN/VRC-91A|vehicle|S17 S12|rt rt2 kitpack antenna dc mount|Два тракта и носимый комплект. Суффикс A хранится отдельно; ведомость относится к группе A/D/F.
+vrc91d|AN/VRC-91D|vehicle|S17 S12|rt rt2 kitpack antenna dc mount|Два тракта и носимый комплект. Суффикс D хранится отдельно; ведомость относится к группе A/D/F.
+vrc91f|AN/VRC-91F|vehicle|S17 S12|rt rt2 kitpack antenna dc mount|Два тракта и носимый комплект. Суффикс F хранится отдельно; ведомость относится к группе A/D/F.
+vrc92a|AN/VRC-92A|vehicle|S18 S12|rt rt2 amp amp2 dc mount|Два бортовых тракта дальнего варианта. Суффикс A хранится отдельно; ведомость относится к группе A/D/F.
+vrc92d|AN/VRC-92D|vehicle|S18 S12|rt rt2 amp amp2 dc mount|Два бортовых тракта дальнего варианта. Суффикс D хранится отдельно; ведомость относится к группе A/D/F.
+vrc92f|AN/VRC-92F|vehicle|S18 S12|rt rt2 amp amp2 dc mount|Два бортовых тракта дальнего варианта. Суффикс F хранится отдельно; ведомость относится к группе A/D/F.
+arc210-1794|AN/ARC-210 · RT-1794|air|U38 U39|ant panel dc rack|Отдельная версия приёмопередатчика. Таблицу совместимости принадлежностей проверяют по индексу RT.
+arc210-1824|AN/ARC-210 · RT-1824|air|U38 U39|ant panel dc rack|Отдельная версия приёмопередатчика. Таблицу совместимости принадлежностей проверяют по индексу RT.
+arc210-1851|AN/ARC-210 · RT-1851/A|air|U38 U39|ant panel dc rack|Отдельная версия приёмопередатчика. Таблицу совместимости принадлежностей проверяют по индексу RT.
+arc210-1939|AN/ARC-210 · RT-1939/A|air|U38 U39|ant panel dc rack|Отдельная версия приёмопередатчика. Таблицу совместимости принадлежностей проверяют по индексу RT.
+arc210-1990|AN/ARC-210 · RT-1990/A|air|U38 U39|ant panel dc rack|Отдельная версия приёмопередатчика. Таблицу совместимости принадлежностей проверяют по индексу RT.
+arc210-2036|AN/ARC-210 · RT-2036(C)|air|U38 U39 S25 U40|ant arcctrl dc rack|Отдельная версия приёмопередатчика. Таблицу совместимости принадлежностей проверяют по индексу RT.
+prc113|AN/PRC-113|packdigital|P84|ant audio113 case113 frame|Реестр проекта дополнен ведомостью Magnavox для исполнений (V)1 и (V)3.
+prc132|AN/PRC-132|packdigital|P84|ant handset case132 frame|В руководстве отделены приёмопередатчик и съёмный батарейный корпус.
+prc137|AN/PRC-137 · описание исполнения F|packdigital|P84|antenna137|В исходном реестре указана PRC-137 без суффикса. В правительственном справочнике описана антенная оснастка исполнения F; её артикул остаётся открытым.
+prc153|AN/PRC-153 IISR|handlcd|P84|headset batt charge153 clip|Подтверждена зарядная принадлежность Bren-Tronics. Аудио и принадлежности ношения показаны как категории сценария.
+r130m|Р-130М|vehicle|A458|ant handset dc mount|Базовое обозначение КВ-семейства. БП-260 относится к карточке конкретной Р-130М-1.
+vrc47|AN/VRC-47|vehicle|A570 A214 S11|ant audio dc mount|Бортовая комплектация семейства VRC-12; перечень её принадлежностей уточняется отдельно.
+vrc64|AN/VRC-64|dock|E211|host dc mount|Приведена как бортовая установка в сравнении игровых аналогов. Точный состав аппаратуры требует собственной ведомости.
+ic02a|Icom IC-02A|handlcd|A735|ant audio batt clip|Общее руководство охватывает несколько версий. IC-02AT представлен отдельно.
+trilos|TRILOS|relay|S46|panel power mount|Радиорелейная система. В игровом макете выделены корпус, операторская сторона и монтаж.
+hclos|HCLOS|relay|S45|panel power mount|Площадочный радиорелейный комплект.
+trc170|AN/TRC-170|relay|S47|panel power rack|Тропосферный комплект, в документации служит референсом масштаба аппаратной.
+mrc142|AN/MRC-142|relay|S48|panel power rack|Цифровая радиорелейная аппаратная на носителе.
+comet|Comtech COMET|case|S49 C58|terminal power case|Переносной терминал, в RICON используется условное ребро связи.
+tsc85a|AN/TSC-85A|rack|S58|panel power rack|Историческая станция спутниковой связи.
+tsc93a|AN/TSC-93A|rack|S59|panel power rack|Историческая версия семейства TSC-93.
+tsc93e|AN/TSC-93E Lynx|rack|S60|panel power module rack|Модернизированная аппаратная с заменяемыми блоками.
+phoenix|Phoenix Satellite Terminal|rack|S61|terminal power rack|Терминал спутникового узла базового поколения.
+phoenix-e|Phoenix E-Model|rack|S62|terminal power rack|Модернизированное исполнение Phoenix.
+stt|STT · Satellite Transportable Terminal|relay|S63|terminal power mount|Перевозимый спутниковый терминал.
+snap|SNAP · SIPR/NIPR Access Point|case|S64|terminal power case|Полевой абонентский комплект.
+t2c2|T2C2 · Transportable Tactical Command Communications|case|S65|terminal power case|Сценарный терминал в переносимом комплекте.
+rau|MSE Radio Access Unit|rack|S38|panel power rack|Радиоузел доступа в составе полевой сети.
+msrt|MSE Mobile Subscriber Radio Telephone|vehicle|S39|handset dc mount|Подвижный абонентский радиотелефон.
+rc-mast|Стационарная кассета радиореле RICON|rack|RAD49|radioModule rfport power mount|Самостоятельный объект ретрансляции сценария.
+rc-case|Переносной ретранслятор RICON|case|RAD50|radioModule rfport batt case|В кейсе размещается независимый узел.
+rc-pocket|Карманное пакетное реле RICON|mesh|RAD51|rkwifi pwrPort|Мобильный профиль допускает съёмный служебный шлюз Wi-Fi из серверного примера.
+rc-pack|Ранцевое пакетное реле RICON|mesh|RAD52|rkmulti pwrPort frame|По примеру хоста выбирается один из пяти служебных шлюзов мобильного каталога.
+rc-veh|Бортовая релейная кассета RICON|vehicle|RAD53|radioModule rfport dc mount|Бортовая кассета с явной ролью серверного реле.
+rc-beacon|Автономный Mesh-маяк RICON|mesh|RAD73|rfport pwrPort mount|Пакетный узел сценария с отдельным питанием.
+rc-head|Выносная радиоголовка моста RICON|relay|RAD74|rfport data power mount|Радиоголовка и несущий её корпус — отдельные сущности.
+rc-rescue|Персональный аварийный радиомаяк RICON|rescue|RAD82|power carry|Передающий маяк как отдельный предмет сценария.
+dr2x|Yaesu DR-2X|rack|A475 RAD49|ant dr-interface dc rack|Референс кассеты в стационарном шкафу. Игровая кассета имеет отдельную позицию RAD-049.
+f1000|Icom IC-F1000|knob|C110|ant audio1000 batt1000 charge1000 clip|Профессиональная ручная станция, указанная в функциональном справочнике.
+f2000|Icom IC-F2000|knob|C110|ant audio1000 batt1000 charge1000 clip|Второй аппарат семейства IC-F1000/F2000; частотная разновидность отделена от типа аксессуара.
+bgan|Viasat BGAN Patrol|case|C94|terminal power carry|Терминал пакетного спутникового сервиса, приведённый в функциональном справочнике.
+psc|AN/PSC · семейство без индекса|packdial|P84|record|В перечне упомянуто семейство спутниковых радиостанций без номера конкретного изделия.
+sem52|SEM 52 SL|knob|E204|ant headset batt carry|Упомянута в сравнении игровых аналогов. Оснастка показана только по функциональным ролям.
+sem70|SEM 70|packdial|E204|ant headset batt frame|Носимая станция из исторического сравнения игровых аналогов.
+bf888|Baofeng BF-888S|knob|E204|ant headset batt clip|Гражданская ручная рация из сравнительного перечня.
+sem90|SEM 90|vehicle|E211|host panel dc mount|Бортовой комплект в обзоре игровых аналогов.
+vrc103|AN/VRC-103|dock|E211|host dc mount|Бортовая установка из сравнительного перечня.
+vrc110|AN/VRC-110|dock|E211|host dc mount|Бортовая установка из сравнительного перечня.
+fr6300|Icom IC-FR6300|rack|A240|ant mic5300 dc module rack|Вторая частотная разновидность семейства FR5300/FR6300.
+fr9010|Icom IC-FR9010|rack|A661|ant dc module rack|Отдельный вариант в карточке семейства FR9010/FR9020.

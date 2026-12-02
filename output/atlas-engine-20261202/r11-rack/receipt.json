@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "exit": 1,
+  "stoppedAfterWorldMarker": true,
+  "scriptErrors": [],
+  "result": [
+    "21:44:07.472 SCRIPT       : [RICON_RADIO_RACK_WORLD] check=97 ok=1 label=deleting_production_module_stops_only_its_emitter",
+    "21:44:07.474 SCRIPT       : [RICON_RADIO_RACK_WORLD] checks=97 failures=0",
+    "21:44:07.474 SCRIPT       : [RICON_RADIO_RACK_WORLD] done: PASS"
+  ]
+}

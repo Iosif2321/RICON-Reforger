@@ -1,0 +1,6 @@
+GenericEntity : "{44735C29D1FEA086}Prefabs/Radios/RICON_DemoManpack.et" {
+ ID "2BA408F7D17FB5B6"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "" }
+ }
+}

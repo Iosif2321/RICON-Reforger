@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{A3566F7A450E14B1}PrefabsEditable/RICON/E_RICON_FieldTablet.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}

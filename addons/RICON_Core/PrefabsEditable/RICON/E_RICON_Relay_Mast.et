@@ -1,6 +1,7 @@
 GenericEntity : "{063451452B71ED11}Prefabs/Props/Military/Antennas/Antenna_R142/Antenna_R142_01.et" {
  ID "8344BDC316182C98"
  components {
+  RICON_RadioRackComponent "{F31606DF54EA4837}" {}
   SCR_EditableEntityComponent "{B01F255BDD8B559D}" : "{996046FE206C699A}Prefabs/Editor/Components/Default_SCR_EditableEntityComponent.ct" {
    m_UIInfo SCR_EditableEntityUIInfo "{508FE533B684B1C5}" {
     Name "RICON Relay - R-142 Antenna Mast"
@@ -9,7 +10,7 @@ GenericEntity : "{063451452B71ED11}Prefabs/Props/Military/Antennas/Antenna_R142/
   RICON_RelayStationComponent "{FD7890DEDC99E3D2}" {}
   ScriptedRadioComponent "{5CB8818C71F12C73}" {
    "Turned on" 1
-   "Encryption key" "RICON_TRAINING"
+   "Encryption key" ""
    Transceivers {
     RadioTransceiver "{80371A19960048D9}" {
      ChannelFrequency 38000
@@ -24,12 +25,39 @@ GenericEntity : "{063451452B71ED11}Prefabs/Props/Military/Antennas/Antenna_R142/
      "Frequency resolution" 25
     }
     RelayTransceiver "{FA1F0310582B9DB4}" {
-     "Any frequency" 0
      ChannelFrequency 38000
      "Transmitting Range" 1500
      "Min tunable frequency" 30000
      "Max tunable frequency" 80000
      "Frequency resolution" 25
+    }
+   }
+  }
+  ActionsManagerComponent "{9C4E7A11B3020041}" {
+   ActionContexts {
+    UserActionContext "{9C4E7A11B3020042}" {
+     ContextName "ricon_relay_panel"
+     Position PointInfo "{9C4E7A11B3020043}" {
+      Offset 0 1.2 0
+     }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00020}" {
+     ParentContextList {
+      "ricon_relay_panel"
+     }
+    }
+    RICON_RelayToggleAction "{9C4E7A11B3020044}" {
+     ParentContextList {
+      "ricon_relay_panel"
+     }
+    }
+    RICON_RelayCycleModeAction "{9C4E7A11B3020045}" {
+     ParentContextList {
+      "ricon_relay_panel"
+     }
     }
    }
   }

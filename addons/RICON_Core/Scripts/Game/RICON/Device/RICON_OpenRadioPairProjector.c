@@ -103,9 +103,9 @@ class RICON_OpenRadioPairProjector : RICON_PairService
 	static string BuildFromGameEmissions(RICON_LifecycleStateMachine lifecycle, array<ref RICON_GameRadioPttEmission> emissions,
 		RICON_MediaReceiverAuthority receivers, BaseWorld world, RICON_OpenRadioPairScope scope,
 		array<ref RICON_OpenRadioPairEndpoint> endpoints, array<ref RICON_OpenRadioPairListener> listeners,
-		int nowMs, out RICON_PairServiceInput input)
+		int nowMs, out RICON_PairServiceInput input, RICON_GameControllerLifecycle clock = null)
 	{
-		return BuildProjection(lifecycle, null, emissions, receivers, world, scope, endpoints, listeners, nowMs, input);
+		return BuildProjection(lifecycle, null, emissions, receivers, world, scope, endpoints, listeners, nowMs, input, clock);
 	}
 
 	//! Use the Core witness only while the game PTT owner has confirmed the same effective bound.
@@ -152,7 +152,7 @@ class RICON_OpenRadioPairProjector : RICON_PairService
 	protected static string BuildProjection(RICON_LifecycleStateMachine lifecycle, RICON_MediaStreamOwner streams,
 		array<ref RICON_GameRadioPttEmission> emissions, RICON_MediaReceiverAuthority receivers, BaseWorld world, RICON_OpenRadioPairScope scope,
 		array<ref RICON_OpenRadioPairEndpoint> endpoints, array<ref RICON_OpenRadioPairListener> listeners,
-		int nowMs, out RICON_PairServiceInput input)
+		int nowMs, out RICON_PairServiceInput input, RICON_GameControllerLifecycle clock = null)
 	{
 		input = null;
 		if (!WorldCurrent(world) || !ValidScope(scope) || !endpoints || !listeners) return "INVALID_SCOPE";
@@ -253,6 +253,7 @@ class RICON_OpenRadioPairProjector : RICON_PairService
 			RICON_RadioObservation observation = sample.m_PairEndpoint.m_Observation;
 			if (!sample.m_Owner || sample.m_Owner.GetWorld() != world || !sample.m_Radio || sample.m_Radio.GetOwner() != sample.m_Owner
 				|| AntennaPosition(sample.m_Owner, sample.m_vLocalAntennaOffset) != observation.m_vAntennaPos) return "RADIO_UNQUALIFIED";
+			if (clock) sample.m_PairEndpoint.m_iAntennaReadUpperMs = clock.ReadWireAuthorityTime(lifecycle);
 			if (!receivers.MatchesRadio(observation.m_iDeviceId, observation.m_iTransceiverIndex, sample.m_iGeneration, sample.m_Radio)
 				|| receivers.ReadOpenEndpointAdmission(observation.m_iDeviceId, observation.m_iTransceiverIndex, sample.m_iGeneration,
 					scope.m_iNetworkId, scope.m_iChannelId, scope.m_iRawTune, nowMs) != sample.m_iAdmission) return "RADIO_UNQUALIFIED";

@@ -1,0 +1,19 @@
+{
+  "checks": [
+    "initial reference and six interactive root connectors",
+    "headset and actual graphical attachment on ADF",
+    "Glenair adapter P1 P2 P3 and supported classic hubs",
+    "two independent PAN instances, EUD and second radio",
+    "current assembly SVG export",
+    "replacement removes only descendants, undo restores independent instances",
+    "persist after re-opening and switching views",
+    "physical mounting conflict, ordinary unrelated radio settings retained",
+    "mobile editing, reset and keyboard",
+    "example button and undo",
+    "explicit empty choice at root, child, informational socket and kit",
+    "bare station empties every slot, single undo, persists and exports no hardware or cable",
+    "invalid saved data recovers"
+  ],
+  "errors": [],
+  "network": []
+}

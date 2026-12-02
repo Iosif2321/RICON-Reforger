@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{DC842609DFA41C23}Configs/RICON/EquipmentAtlas.conf"
+ Configurations {
+  CONFResourceClass PC {}
+  CONFResourceClass HEADLESS : PC {}
+ }
+}

@@ -1,0 +1,39 @@
+GenericEntity : "{063451452B71ED11}Prefabs/Props/Military/Antennas/Antenna_R142/Antenna_R142_01.et" {
+ ID "9C4E7A11B3020022"
+ components {
+  SCR_EditableEntityComponent "{9C4E7A11B3020023}" : "{996046FE206C699A}Prefabs/Editor/Components/Default_SCR_EditableEntityComponent.ct" {
+   m_UIInfo SCR_EditableEntityUIInfo "{9C4E7A11B3020024}" {
+    Name "RICON Пост РЭР / Пеленгатор (Ф-11)"
+   }
+  }
+  RICON_SpectrumDfComponent "{9C4E7A11B3020025}" {
+   m_fMinFreqMHz 1.5
+   m_fMaxFreqMHz 6000
+   m_fDetectionFloorDbm -115
+   m_fRxGainDbi 3
+  }
+  ActionsManagerComponent "{9C4E7A11B3020026}" {
+   ActionContexts {
+    UserActionContext "{9C4E7A11B3020027}" {
+     ContextName "ricon_df_panel"
+     Position PointInfo "{9C4E7A11B3020028}" {
+      Offset 0 1.2 0
+     }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00048}" {
+     ParentContextList {
+      "ricon_df_panel"
+     }
+    }
+    RICON_SpectrumScanAction "{9C4E7A11B3020029}" {
+     ParentContextList {
+      "ricon_df_panel"
+     }
+    }
+   }
+  }
+ }
+}

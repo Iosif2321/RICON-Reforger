@@ -1,0 +1,45 @@
+GenericEntity : "{9B6B61BB3FE3DFB0}Prefabs/Items/Equipment/Radios/Radio_ANPRC77.et" {
+ ID "9C4E7A11B3020002"
+ components {
+  SCR_EditableEntityComponent "{9C4E7A11B3020003}" : "{996046FE206C699A}Prefabs/Editor/Components/Default_SCR_EditableEntityComponent.ct" {
+   m_UIInfo SCR_EditableEntityUIInfo "{9C4E7A11B3020004}" {
+    Name "RICON Mesh-маяк (MANET)"
+   }
+  }
+  RICON_MeshNodeComponent "{9C4E7A11B3020005}" {
+   m_sMeshNetId "mesh_alpha"
+   m_eNodeKind 2
+   m_fFrequencyMHz 1350
+   m_fTxPowerDbm 28
+   m_bStartPowered 1
+  }
+  ActionsManagerComponent "{508AB5952B584B2E}" {
+   ActionContexts {
+    UserActionContext "{9C4E7A11B3020006}" {
+     ContextName "ricon_mesh_panel"
+     Position PointInfo "{9C4E7A11B3020007}" {
+      Offset 0 0.35 0
+     }
+     Radius 2
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00040}" {
+     ParentContextList {
+      "ricon_mesh_panel"
+     }
+    }
+    RICON_MeshTogglePowerAction "{9C4E7A11B3020008}" {
+     ParentContextList {
+      "ricon_mesh_panel"
+     }
+    }
+    RICON_MeshStatusAction "{9C4E7A11B3020009}" {
+     ParentContextList {
+      "ricon_mesh_panel"
+     }
+    }
+   }
+  }
+ }
+}

@@ -6,8 +6,7 @@ class RICON_GameTs3ProofChallengeFile
 
 	static bool Enabled()
 	{
-		string value;
-		return System.GetCLIParam("riconTS3Proof", value) && value == "1";
+		return RICON_TS3GameBridge.FeatureRequested("riconTS3Proof");
 	}
 
 	static string Build(RICON_GameTs3PendingBinding pending, string nonce)

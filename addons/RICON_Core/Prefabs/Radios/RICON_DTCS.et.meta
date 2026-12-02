@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{DEC731D82B214E60}Prefabs/Radios/RICON_DTCS.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}

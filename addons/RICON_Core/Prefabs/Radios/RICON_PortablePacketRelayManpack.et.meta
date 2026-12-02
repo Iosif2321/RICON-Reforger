@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{CA96D7424FFF406F}Prefabs/Radios/RICON_PortablePacketRelayManpack.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}

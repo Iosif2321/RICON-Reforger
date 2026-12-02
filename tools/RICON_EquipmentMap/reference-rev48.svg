@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="radioSchematicSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" class="w-full h-auto max-w-full select-none" role="img" aria-label="Паспортная схема AN/PRC-163 Falcon IV с разъёмами RF1, RF2, ADF, DATA, MSN и PWR">
+            <defs>
+              <pattern id="gridSmall" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path id="gridSmallPath" d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" stroke-width="0.6"/>
+              </pattern>
+              <pattern id="gridLarge" width="100" height="100" patternUnits="userSpaceOnUse">
+                <rect width="100" height="100" fill="url(#gridSmall)"/>
+                <path id="gridLargePath" d="M 100 0 L 0 0 0 100" fill="none" stroke="#cbd5e1" stroke-width="1"/>
+              </pattern>
+            </defs>
+
+            <!-- Фон и рамка чертежа -->
+            <rect id="svgBg" x="0" y="0" width="960" height="720" fill="#ffffff"/>
+            <rect id="svgFrame" x="12" y="12" width="936" height="696" fill="url(#gridLarge)" stroke="#94a3b8" stroke-width="1.2"/>
+
+            <!-- Заголовок чертежа -->
+            <text id="svgTitle" x="26" y="38" font-family="Inter, sans-serif" font-size="14" font-weight="700" fill="#0f172a">AN/PRC-163 FALCON IV — СРЕЗ RICON (02.12.2026)</text>
+            <text id="svgSubTitle" x="26" y="55" font-family="JetBrains Mono, monospace" font-size="10.2" fill="#475569">
+              2 ТРАКТА R/T · 99 ЯЧЕЕК · ВНЕШНИЕ РАЗЪЁМЫ: ADF (19-PIN), DATA (USB/ETH/DS-101), MISSION (DTCS/KIV-335A)
+            </text>
+
+            <!-- Группирующая зона справа: Разъёмы внешнего оборудования (вместо лишней P3) -->
+            <g id="extEquipZone">
+              <rect id="extZoneRect" x="652" y="182" width="286" height="270" rx="8" fill="#f0f9ff" fill-opacity="0.7" stroke="#0284c7" stroke-width="1.3" stroke-dasharray="6 4"/>
+              <text id="extZoneTitle" x="664" y="200" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#0284c7">
+                РАЗЪЁМЫ ВНЕШНЕГО ОБОРУДОВАНИЯ
+              </text>
+            </g>
+
+            <!-- ==================== ГРАФИКА ПОДКЛЮЧЁННЫХ МОДУЛЕЙ ==================== -->
+            <!-- RF1: Антенна тракта 1 (вверх от 396, 185) -->
+            <g id="modRF1Graphic" class="cursor-pointer">
+            <rect x="390" y="164" width="12" height="21" rx="2" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>
+            <line x1="396" y1="164" x2="396" y2="38" stroke="#334155" stroke-width="2.5"/>
+            <circle cx="396" cy="36" r="3.5" fill="#334155"/>
+            <text x="406" y="64" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#475569">45" VHF/UHF</text>
+          </g>
+            <!-- RF2: Антенна тракта 2 / GPS (вверх от 534, 185) -->
+            <g id="modRF2Graphic" class="cursor-pointer">
+            <rect x="528" y="164" width="12" height="21" rx="2" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>
+            <path d="M 534 164 C 534 128, 560 128, 560 94" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="5 3"/>
+            <rect x="550" y="72" width="20" height="22" rx="3" fill="#e2e8f0" stroke="#334155" stroke-width="1.6"/>
+            <text x="560" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#0f172a">L/U</text>
+          </g>
+            <!-- MSN: Слот mission (слева от корпуса, стыковка или кабель <= 2 м) -->
+            <g id="modMSNGraphic" class="cursor-pointer">
+            <rect x="292" y="298" width="60" height="58" rx="5" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 4"/>
+            <text x="322" y="325" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#475569">mission</text>
+            <text x="322" y="339" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#dc2626">ПУСТО</text>
+          </g>
+            <!-- ADF: Периферия 19-pin аудио/пульт (между корпусом и правой выноской) -->
+            <g id="modADFGraphic" class="cursor-pointer"/>
+            <!-- DATA: Периферия USB/Ethernet/DAGR/CPA -->
+            <g id="modDATAGraphic" class="cursor-pointer"/>
+            <!-- PWR: Батарея / CWB / Бортовой комплект VIK (снизу корпуса) -->
+            <g id="modPWRGraphic" class="cursor-pointer">
+            <rect x="368" y="550" width="194" height="62" rx="5" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+            <text x="380" y="574" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#0f172a">RF-5853-CH</text>
+            <text x="380" y="594" font-family="JetBrains Mono, monospace" font-size="8.8" fill="#475569">ЗУ RF-5853 (68% ↑)</text>
+            <rect x="460" y="578" width="90" height="14" rx="2" fill="#ffffff" stroke="#334155" stroke-width="1.2"/>
+            <rect x="462" y="580" width="57" height="10" rx="1" fill="#059669"/>
+          </g>
+
+            <!-- ==================== КОРПУС AN/PRC-163 FALCON IV ==================== -->
+            <g id="radioChassis">
+              <!-- Основной контур корпуса (пропорция 152.4 x 76.2 мм) -->
+              <rect id="chassisBody" x="365" y="185" width="200" height="360" rx="7" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+
+              <!-- Блок 1: Экран, клавиатура, селектор -->
+              <rect id="blockScreen" x="379" y="204" width="172" height="72" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+              <text id="lblScreen" x="387" y="218" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#475569">ЭКРАН · КЛАВИАТУРА · СЕЛЕКТОР</text>
+              <text id="scrLineA" x="387" y="236" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" fill="#0f172a">► A: 44.000 МГц [R/T1]</text>
+              <text id="scrLineB" x="387" y="252" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#475569">  B: 250.000 МГц [R/T2]</text>
+              <text id="scrStatus" x="387" y="268" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#059669">ШАГ 25 кГц · MSN ПУСТ</text>
+
+              <!-- Блок 2: Общая память экземпляра (99 ячеек) -->
+              <rect id="blockMem" x="379" y="286" width="172" height="58" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+              <text id="lblMem" x="387" y="300" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#475569">ОБЩАЯ ПАМЯТЬ (99 ЯЧЕЕК + ФАЙЛЫ)</text>
+              <text id="memLine1" x="387" y="317" font-family="JetBrains Mono, monospace" font-size="9.2" fill="#0f172a">Яч.01: 38.000 · Яч.02: 250.000</text>
+              <text id="memLine2" x="387" y="333" font-family="JetBrains Mono, monospace" font-size="9" fill="#475569">Яч.99: 44.000 МГц [ПРИМЕНЕНА]</text>
+
+              <!-- Блок 3: Два независимых приёмопередатчика R/T 1 и R/T 2 -->
+              <rect id="blockRT1" x="379" y="354" width="83" height="92" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+              <text id="lblRT1" x="385" y="368" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#dc2626">R/T 1 (A)</text>
+              <text id="rt1Band1" x="385" y="384" font-family="JetBrains Mono, monospace" font-size="8.2" fill="#0f172a">30–88 МГц</text>
+              <text id="rt1Band2" x="385" y="397" font-family="JetBrains Mono, monospace" font-size="7.8" fill="#475569">Пакет. радио (A)</text>
+              <text id="rt1Mode" x="385" y="411" font-family="JetBrains Mono, monospace" font-size="7.6" fill="#475569">VHF LOS · Память 99</text>
+              <text id="rt1Pwr" x="385" y="425" font-family="JetBrains Mono, monospace" font-size="7.6" fill="#0369a1">Нач.: 38 МГц</text>
+              <text id="rt1AntState" x="385" y="439" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#059669">RF1: ГОТОВ</text>
+
+              <rect id="blockRT2" x="468" y="354" width="83" height="92" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+              <text id="lblRT2" x="474" y="368" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#dc2626">R/T 2 (B)</text>
+              <text id="rt2Band1" x="474" y="384" font-family="JetBrains Mono, monospace" font-size="8.2" fill="#0f172a">225–450 МГц</text>
+              <text id="rt2Band2" x="474" y="397" font-family="JetBrains Mono, monospace" font-size="7.8" fill="#475569">Независим. тракт B</text>
+              <text id="rt2Mode" x="474" y="411" font-family="JetBrains Mono, monospace" font-size="7.6" fill="#475569">UHF LOS · 2-й TX/RX</text>
+              <text id="rt2Pwr" x="474" y="425" font-family="JetBrains Mono, monospace" font-size="7.6" fill="#0369a1">Нач.: 250 МГц</text>
+              <text id="rt2AntState" x="474" y="439" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#059669">RF2: ГОТОВ</text>
+
+              <!-- Блок 4: SCA 2.2.2, Denali Type 1 и Шина питания (в т.ч. питание mission) -->
+              <rect id="blockBus" x="379" y="456" width="172" height="72" rx="4" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+              <text id="lblBus" x="387" y="470" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#475569">SCA 2.2.2 · DENALI · ШИНА ПИТАНИЯ</text>
+              <text id="busLine1" x="387" y="487" font-family="JetBrains Mono, monospace" font-size="8.8" fill="#0f172a">Вход: 9,6–34,3 В DC (cat: mobile)</text>
+              <text id="busLine2" x="387" y="502" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#475569">Питание/данные → слот mission</text>
+              <text id="busLine3" x="387" y="518" font-family="JetBrains Mono, monospace" font-size="8.2" fill="#0369a1">Данные до 16 Мбит/с · DS-101</text>
+
+              <!-- Внутренние трассировки к разъёмам -->
+              <path d="M 396 185 L 396 204" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+              <path d="M 534 185 L 534 204" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+              <path d="M 365 305 L 379 305" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+              <path d="M 551 255 L 565 255" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+              <path d="M 551 388 L 565 388" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+              <path d="M 534 528 L 534 545" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+            </g>
+
+            <!-- ==================== ВЫНОСКИ (6 ПАСПОРТНЫХ РАЗЪЁМОВ) ==================== -->
+
+            <!-- 1. Выноска RF1 (Верх-лево) -->
+            <g id="calloutRF1" class="cursor-pointer" data-port="RF1">
+              <polyline points="396,185 316,120 274,120" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+              <rect id="boxRF1" x="24" y="84" width="250" height="72" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.4"/>
+              <text x="36" y="102" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#dc2626">RF1 · TNC 50 ОМ (ТРАКТ R/T 1 / A)</text>
+              <text id="coRF1Name" x="36" y="121" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#0f172a">12011-2730-01 · Удлинённая VHF/UHF ант</text>
+              <text id="coRF1Sub" x="36" y="139" font-family="JetBrains Mono, monospace" font-size="9" fill="#475569">Повышенная эффективность в 30–512 МГц</text>
+            </g>
+
+            <!-- 2. Выноска MSN (Внешний функциональный модуль — слот mission) -->
+            <g id="calloutMSN" class="cursor-pointer" data-port="MSN">
+              <polyline points="365,244 274,244" fill="none" stroke="#0284c7" stroke-width="1.6"/>
+              <rect id="boxMSN" x="24" y="192" width="250" height="92" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.4"/>
+              <text x="36" y="210" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0284c7">MSN · ВНЕШНИЙ МОДУЛЬ (СЛОТ mission)</text>
+              <text id="coMSNName" x="36" y="229" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#0f172a">Слот mission пуст</text>
+              <text id="coMSNSub1" x="36" y="247" font-family="JetBrains Mono, monospace" font-size="9" fill="#475569">Локальный радиоканал и 99 ячеек сохранены</text>
+              <text id="coMSNSub2" x="36" y="263" font-family="JetBrains Mono, monospace" font-size="8.6" fill="#0369a1">Питание, данные и упр. от станции</text>
+              <text id="coMSNSub3" x="36" y="276" font-family="Inter, sans-serif" font-size="8.5" fill="#475569">Стыковка с корпусом или кабель</text>
+            </g>
+
+            <!-- Блок паспортных ТТХ корпуса (Слева-снизу) -->
+            <g id="passportSpecsBox">
+              <rect id="boxSpecs" x="24" y="388" width="250" height="148" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+              <text id="specTitle" x="36" y="407" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#0f172a">ПАСПОРТНЫЕ ТТХ AN/PRC-163</text>
+              <text id="specL1" x="36" y="426" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Габариты: 152,4 × 76,2 × 50,8 мм</text>
+              <text id="specL2" x="36" y="443" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Масса: 1,25 кг с АКБ (655,5 см³)</text>
+              <text id="specL3" x="36" y="460" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Среда: −30…+55 °C, погружение 20 м</text>
+              <text id="specL4" x="36" y="477" font-family="Inter, sans-serif" font-size="10" fill="#475569">• SINAD 12 дБ: −116 / −114 дБм</text>
+              <text id="specL5" x="36" y="494" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Синтезатор: 10 Гц · 0,5 ppm (паспорт)</text>
+              <text id="specL6" x="36" y="511" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Аудио: AM/FM, PCM, CVSD, MELPe</text>
+              <text id="specL7" x="36" y="527" font-family="JetBrains Mono, monospace" font-size="8.6" fill="#475569">Защита разъёмов: 12193-9955-01 · CARC</text>
+            </g>
+
+            <!-- 3. Выноска RF2 (Верх-право) -->
+            <g id="calloutRF2" class="cursor-pointer" data-port="RF2">
+              <polyline points="534,185 612,120 666,120" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+              <rect id="boxRF2" x="666" y="84" width="258" height="72" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="2.6"/>
+              <text x="678" y="102" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#dc2626">RF2 · TNC 50 ОМ (R/T 2 / B + GPS)</text>
+              <text id="coRF2Name" x="678" y="121" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#0f172a">RF-3171-AT001 · Носимая UHF / L-band а</text>
+              <text id="coRF2Sub" x="678" y="139" font-family="JetBrains Mono, monospace" font-size="9" fill="#475569">Крепление на снаряжении бойца</text>
+            </g>
+
+            <!-- 4. Выноска ADF (Внешнее оборудование: 19-pin аудио / 2-CH PTT / KDU) -->
+            <g id="calloutADF" class="cursor-pointer" data-port="ADF">
+              <polyline points="565,255 666,255" fill="none" stroke="#0284c7" stroke-width="1.6"/>
+              <rect id="boxADF" x="666" y="212" width="258" height="92" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.4"/>
+              <text x="678" y="230" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0284c7">ADF · 19-PIN АУДИО / 2-CH / KDU</text>
+              <text id="coADFName" x="678" y="249" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#0f172a">Отключено · Пусто</text>
+              <text id="coADFSub1" x="678" y="267" font-family="JetBrains Mono, monospace" font-size="8.8" fill="#475569">Работа с панели станции</text>
+              <text id="coADFSub2" x="678" y="283" font-family="JetBrains Mono, monospace" font-size="8.6" fill="#0369a1">V60 · H-250 · 6-pin · 12241-1000-01</text>
+              <text id="coADFSub3" x="678" y="296" font-family="Inter, sans-serif" font-size="8.5" fill="#475569">Отключение трубки завершает PTT</text>
+            </g>
+
+            <!-- 5. Выноска DATA (Внешнее оборудование: USB 2.0 / IP / Ethernet / DS-101) -->
+            <g id="calloutDATA" class="cursor-pointer" data-port="DATA">
+              <polyline points="565,388 666,388" fill="none" stroke="#0284c7" stroke-width="1.6"/>
+              <rect id="boxDATA" x="666" y="340" width="258" height="96" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.4"/>
+              <text x="678" y="358" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0284c7">DATA · USB / IP / ETH / DS-101</text>
+              <text id="coDATAName" x="678" y="377" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#0f172a">Отключено · Пусто</text>
+              <text id="coDATASub1" x="678" y="395" font-family="JetBrains Mono, monospace" font-size="8.8" fill="#475569">Внешние терминалы не подключены</text>
+              <text id="coDATASub2" x="678" y="411" font-family="JetBrains Mono, monospace" font-size="8.6" fill="#0369a1">DAGR · CPA/JENM · DS-101 · Межст.</text>
+              <text id="coDATASub3" x="678" y="425" font-family="Inter, sans-serif" font-size="8.5" fill="#475569">Широкополосные данные до 16 Мбит/с</text>
+            </g>
+
+            <!-- 6. Выноска PWR (Нижняя грань: Батарея / Внешнее питание / Бортовой VIK) -->
+            <g id="calloutPWR" class="cursor-pointer" data-port="PWR">
+              <polyline points="534,545 612,584 666,584" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+              <rect id="boxPWR" x="666" y="540" width="258" height="88" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.4"/>
+              <text x="678" y="558" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#dc2626">PWR · 9,6–34,3 В DC / АКБ / VIK</text>
+              <text id="coPWRName" x="678" y="577" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#0f172a">RF-5853-CH · Зарядка</text>
+              <text id="coPWRSub1" x="678" y="595" font-family="JetBrains Mono, monospace" font-size="8.8" fill="#475569">Состояние: ЗУ RF-5853 (68% ↑) · Питает MSN</text>
+              <text id="coPWRSub2" x="678" y="612" font-family="JetBrains Mono, monospace" font-size="8.6" fill="#0369a1">7,6 А·ч · CWB 10 А·ч · VIK + PA050</text>
+            </g>
+
+            <!-- ==================== ИНТЕРАКТИВНЫЕ ТОЧКИ РАЗЪЁМОВ НА КОРПУСЕ ==================== -->
+
+            <!-- RF1 (верх-лево) -->
+            <g id="nodeRF1" class="cursor-pointer" data-port="RF1">
+              <circle id="pulseRF1" cx="396" cy="185" r="20" fill="#ef4444" fill-opacity="0"/>
+              <rect x="380" y="175" width="32" height="20" rx="10" fill="#ffffff" stroke="#dc2626" stroke-width="2.6"/>
+              <text x="396" y="188.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#dc2626">RF1</text>
+            </g>
+
+            <!-- RF2 (верх-право) -->
+            <g id="nodeRF2" class="cursor-pointer" data-port="RF2">
+              <circle id="pulseRF2" cx="534" cy="185" r="20" fill="#ef4444" fill-opacity="0.28"/>
+              <rect x="518" y="175" width="32" height="20" rx="10" fill="#ffffff" stroke="#dc2626" stroke-width="2.6"/>
+              <text x="534" y="188.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#dc2626">RF2</text>
+            </g>
+
+            <!-- MSN (левый борт / тыловая стыковка слота mission) -->
+            <g id="nodeMSN" class="cursor-pointer" data-port="MSN">
+              <circle id="pulseMSN" cx="365" cy="244" r="20" fill="#0284c7" fill-opacity="0"/>
+              <rect x="348" y="234" width="34" height="20" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="2.6"/>
+              <text x="365" y="247.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.8" font-weight="700" fill="#0284c7">MSN</text>
+            </g>
+
+            <!-- ADF (правый борт верх: 19-pin аудио/KDU) -->
+            <g id="nodeADF" class="cursor-pointer" data-port="ADF">
+              <circle id="pulseADF" cx="565" cy="255" r="20" fill="#0284c7" fill-opacity="0"/>
+              <rect x="548" y="245" width="34" height="20" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="2.6"/>
+              <text x="565" y="258.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.8" font-weight="700" fill="#0284c7">ADF</text>
+            </g>
+
+            <!-- DATA (правый борт низ: USB/Eth/DS-101) -->
+            <g id="nodeDATA" class="cursor-pointer" data-port="DATA">
+              <circle id="pulseDATA" cx="565" cy="388" r="20" fill="#0284c7" fill-opacity="0"/>
+              <rect x="546" y="378" width="38" height="20" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="2.6"/>
+              <text x="565" y="391.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#0284c7">DATA</text>
+            </g>
+
+            <!-- PWR (низ-право: батарея/VIK) -->
+            <g id="nodePWR" class="cursor-pointer" data-port="PWR">
+              <circle id="pulsePWR" cx="534" cy="545" r="20" fill="#ef4444" fill-opacity="0"/>
+              <rect x="516" y="535" width="36" height="20" rx="10" fill="#ffffff" stroke="#dc2626" stroke-width="2.6"/>
+              <text x="534" y="548.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.8" font-weight="700" fill="#dc2626">PWR</text>
+            </g>
+
+            <!-- Технический штамп чертежа (Нижний левый угол) -->
+            <g id="titleStamp">
+              <rect id="stampBg" x="24" y="616" width="280" height="74" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+              <line x1="24" y1="640" x2="304" y2="640" stroke="#94a3b8" stroke-width="1"/>
+              <line x1="186" y1="640" x2="186" y2="690" stroke="#94a3b8" stroke-width="1"/>
+              <text id="stampLine1" x="34" y="632" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#0f172a">RICON · AN/PRC-163 FALCON IV</text>
+              <text id="stampLine2" x="34" y="658" font-family="Inter, sans-serif" font-size="9.5" fill="#475569">Игровая позиция: RAD-006</text>
+              <text id="stampLine3" x="34" y="676" font-family="Inter, sans-serif" font-size="9.5" fill="#475569">Модуль DTCS: RAD-076 (mission)</text>
+              <text id="stampLine4" x="196" y="658" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#0284c7">6 ИНТЕРФЕЙСОВ</text>
+              <text id="stampLine5" x="196" y="676" font-family="JetBrains Mono, monospace" font-size="9" fill="#475569">CAT: mobile</text>
+            </g>
+          </svg>

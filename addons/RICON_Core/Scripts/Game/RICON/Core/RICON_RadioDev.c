@@ -78,8 +78,9 @@ class RICON_RadioDevHud
 
 		bool configured = manager && manager.IsGameRadioInputConfigured();
 		bool mixed = manager && manager.IsGameMixedEquipmentConfigured();
-		array<string> lines = {"RICON DEV / RADIO", string.Format("LOCAL player=%1  control=%2  mixed=%3  server RF: console",
-			actor.GetPlayerId(), configured, mixed)};
+		string activeLang = actor.RICON_GetLanguageProfile().GetActiveLanguage();
+		array<string> lines = {"RICON DEV / RADIO", string.Format("LOCAL player=%1  lang=%2  control=%3  mixed=%4",
+			actor.GetPlayerId(), activeLang, configured, mixed)};
 		SCR_VONController input = SCR_VONController.Cast(actor.FindComponent(SCR_VONController));
 		if (input) input.RICON_AppendDevInput(lines);
 		else lines.Insert("PTT: no VON controller");

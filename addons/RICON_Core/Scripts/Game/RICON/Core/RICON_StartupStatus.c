@@ -1,7 +1,7 @@
 //! Local startup metadata. These files describe plugin status and grant no voice permission.
 class RICON_StartupStatusProtocol
 {
-	static const string MOD_VERSION = "0.6.4";
+	static const string MOD_VERSION = "0.6.3";
 	static const string WANTED_PLUGIN_VERSION = "0.6.3";
 	static const string GAME_PATH = "$profile:ricon-status-game.txt";
 	static const string PLUGIN_PATH = "$profile:ricon-status-plugin.txt";
@@ -10,16 +10,20 @@ class RICON_StartupStatusProtocol
 
 	static bool InGameVoiceRequested()
 	{
-		string enabled;
-		return System.GetCLIParam("riconInGameVoice", enabled) && enabled == "1";
+		string value;
+		return System.GetCLIParam("riconInGameVoice", value) && value == "1";
+	}
+
+	static bool InGameVoiceEffective()
+	{
+		if (!GetGame() || Replication.IsServer() || RplSession.Mode() != RplMode.Client) return InGameVoiceRequested();
+		SCR_PlayerController controller = SCR_PlayerController.Cast(GetGame().GetPlayerController());
+		return controller && controller.RICON_ServerVoiceExperiment();
 	}
 
 	static bool Ts3StatusRequested()
 	{
-		string enabled;
-		return (System.GetCLIParam("riconTS3Status", enabled) && enabled == "1")
-			|| RICON_TS3GameBridge.Requested() || RICON_TS3GameBridge.PttRequested()
-			|| RICON_TS3GameBridge.TabBindingRequested() || RICON_TS3GameBridge.RouteRequested();
+		return RICON_TS3GameBridge.VoiceInputRequested() || RICON_TS3GameBridge.FeatureRequested("riconTS3Status");
 	}
 
 	static bool LocalClient()
@@ -162,12 +166,17 @@ class RICON_StartupStatus
 		if (!s_Instance.m_bStarted)
 		{
 			s_Instance.m_bStarted = true;
-			s_Instance.m_iStartedAt = System.GetTickCount();
+			if (RICON_StartupStatusProtocol.InGameVoiceRequested())
+			{
+				Print("[RICON_STARTUP] state=LOCAL_AUDIO_UNAVAILABLE mode=INGAME ts3=OFF");
+				return s_Instance;
+			}
 			if (!RICON_StartupStatusProtocol.Ts3StatusRequested())
 			{
 				Print("[RICON_STARTUP] mode=STOCK_VOICE");
 				return s_Instance;
 			}
+			s_Instance.m_iStartedAt = System.GetTickCount();
 			s_Instance.m_iSession = System.GetUnixTime();
 			s_Instance.m_sPreviousGameToken = s_Instance.ExistingToken(RICON_StartupStatusProtocol.GAME_PATH);
 			s_Instance.m_sPreviousPluginToken = s_Instance.ExistingToken(RICON_StartupStatusProtocol.PLUGIN_PATH);
@@ -202,7 +211,7 @@ class RICON_StartupStatus
 
 	void Tick()
 	{
-		if (!RICON_StartupStatusProtocol.LocalClient()) return;
+		if (!RICON_StartupStatusProtocol.LocalClient() || !RICON_StartupStatusProtocol.Ts3StatusRequested()) return;
 		int now = System.GetTickCount();
 		if (now < 0 || now < m_iLastTick)
 		{
@@ -246,6 +255,8 @@ class RICON_StartupStatus
 
 	string State(int now)
 	{
+		if (RICON_StartupStatusProtocol.InGameVoiceEffective()) return "LOCAL_AUDIO_UNAVAILABLE";
+		if (!RICON_StartupStatusProtocol.Ts3StatusRequested()) return "STOCK_VOICE";
 		if (m_bFileError) return "ERROR";
 		if (m_iMatchedAt < 0)
 		{
@@ -272,13 +283,19 @@ class RICON_StartupStatus
 
 	void Text(out string title, out string detail)
 	{
-		if (!RICON_StartupStatusProtocol.Ts3StatusRequested())
+		string state = State(System.GetTickCount());
+		if (state == "LOCAL_AUDIO_UNAVAILABLE")
 		{
-			title = "Штатная связь Reforger";
-			detail = "Радио и DIRECT работают через VoN игры.";
+			title = "Внутриигровая радиосвязь · эксперимент";
+			detail = "Захват и потоковый вывод PCM недоступны. Близкий голос использует штатный VoN.";
 			return;
 		}
-		string state = State(System.GetTickCount());
+		if (state == "STOCK_VOICE")
+		{
+			title = "Штатная связь Reforger";
+			detail = "Радио и близкий голос используют стандартные игровые кнопки.";
+			return;
+		}
 		title = "Проверка плагина TeamSpeak…";
 		detail = "Ожидается RICON " + RICON_StartupStatusProtocol.WANTED_PLUGIN_VERSION + ".";
 		if (state == "CURRENT")
@@ -461,6 +478,14 @@ modded class MainMenuUI
 
 modded class ArmaReforgerScripted
 {
+	override array<ResourceName> GetDefaultGameConfigs()
+	{
+		array<ResourceName> configs = super.GetDefaultGameConfigs();
+		if (configs)
+			InsertNewScenario("{CBA7E7015D212F5F}Missions/RICON_MixedRadioDemo.conf", configs);
+		return configs;
+	}
+
 	override bool OnGameStart()
 	{
 		bool started = super.OnGameStart();

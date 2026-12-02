@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-02",
+  "scope": "Browser documentation; shared equipment and station-specific project fittings are marked separately.",
+  "status": "PASS",
+  "profiles": 206,
+  "newModelSheets": 205,
+  "namedEquipmentProfiles": 60,
+  "classOrProjectOnlyProfiles": 145,
+  "unidentifiedFamily": [
+    "AN/PSC"
+  ],
+  "crossModelComponents": 35,
+  "htmlSHA256": "8613a848de8b645920650d9391a006e6be2d4f20b3866ae61d2f5c94406f7060",
+  "sheetManifest": "fleet-sheet-sha256.json",
+  "receipts": [
+    "fleet-export.json",
+    "fleet-check.json",
+    "fleet-index-check.json",
+    "assembly-check.json",
+    "port-index-check.json",
+    "browser-check.json"
+  ],
+  "boundary": "Local offline browser and SVG. Hardware interoperability and gameplay require their own qualification."
+}

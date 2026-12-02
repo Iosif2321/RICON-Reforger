@@ -1,6 +1,23 @@
 Vehicle : "{1BABF6B33DA0AEB6}Prefabs/Vehicles/Wheeled/Ural4320/Ural4320_command.et" {
  ID "054A6CB3580A6BDE"
  components {
+  ActionsManagerComponent "{C97BE5489221AE18}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A0002A}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A0002B}" { Offset 0 1 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00028}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
+  RICON_RadioRackComponent "{1E419FB30A6F45B0}" {}
   SCR_EditableVehicleComponent "{50DEB7C26B5EB312}" {
    m_UIInfo SCR_EditableVehicleUIInfo "{5298E609432D192D}" {
     Name "RICON Relay - Ural Command Vehicle"
@@ -9,7 +26,7 @@ Vehicle : "{1BABF6B33DA0AEB6}Prefabs/Vehicles/Wheeled/Ural4320/Ural4320_command.
   RICON_RelayStationComponent "{B462D974D3F4492E}" {}
   BaseRadioComponent "{51EAE036CCD0A08E}" {
    "Turned on" 1
-   "Encryption key" "RICON_TRAINING"
+   "Encryption key" ""
    Transceivers {
     RadioTransceiver "{DE86D8D5B7504B73}" {
      ChannelFrequency 38000
@@ -24,7 +41,6 @@ Vehicle : "{1BABF6B33DA0AEB6}Prefabs/Vehicles/Wheeled/Ural4320/Ural4320_command.
      "Frequency resolution" 25
     }
     RelayTransceiver "{C01FD57F5E897949}" {
-     "Any frequency" 0
      ChannelFrequency 38000
      "Transmitting Range" 1500
      "Min tunable frequency" 30000

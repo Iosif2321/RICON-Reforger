@@ -1,0 +1,34 @@
+GenericEntity : "{5A7F6D9C291C4E03}Prefabs/Radios/RICON_PortablePacketRadio.et" {
+ ID "6D11CE3010AC4370"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "station-prc163" }
+  BaseRadioComponent "{5A30BAE7673C63CA}" {
+   Transceivers {
+    RadioTransceiver "{5A6C8885A4D45664}" {
+     "Min tunable frequency" 30000
+     "Max tunable frequency" 88000
+     "Frequency resolution" 25
+     ChannelFrequency 38000
+    }
+    RadioTransceiver "{5A8E721FD75D0F5F}" {
+     "Min tunable frequency" 225000
+     "Max tunable frequency" 450000
+     "Frequency resolution" 25
+     ChannelFrequency 250000
+    }
+   }
+  }
+  RICON_GameRadioEquipmentComponent "{C764D39BF2D61054}" {
+   m_bModernUSPanel 1
+   m_sPanelModel "AN/PRC-163"
+   m_iChannelMemoryModelBanks 1
+   m_iChannelMemoryModelChannels 99
+  }
+  RICON_RadioRackComponent "{E52FEEDD0A384C57}" {
+   m_sFactoryTerminalModule "prc163.dtcs"
+  }
+  RICON_MeshNodeComponent "{AC30DE7E328A4013}" {
+   m_bFollowNativePower 1
+  }
+ }
+}

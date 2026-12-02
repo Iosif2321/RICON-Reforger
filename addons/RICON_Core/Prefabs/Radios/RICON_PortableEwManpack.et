@@ -1,0 +1,22 @@
+GenericEntity : "{44735C29D1FEA086}Prefabs/Radios/RICON_DemoManpack.et" {
+ ID "DBEEAB7F365B480D"
+ components {
+  ActionsManagerComponent "{508AB5952B584B2E}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A00082}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A00083}" { Offset 0 0.25 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00080}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
+  RICON_JammerComponent "{D11D5E3AA7EF4D1C}" { m_bRequiresRack 1 }
+ }
+}

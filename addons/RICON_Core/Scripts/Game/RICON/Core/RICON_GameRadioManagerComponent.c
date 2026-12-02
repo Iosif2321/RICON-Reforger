@@ -13,6 +13,7 @@ class RICON_GameOpenRadioRfProfile
 class RICON_GameRadioRfPoint
 {
 	int m_iAttempt, m_iTickMs, m_iDeadlineMs, m_iTxGeneration, m_iTxAdmission, m_iRxAdmission;
+	int m_iPositionSampleSkewMs;
 	float m_fDistanceM;
 	int m_iLinkId, m_iIssuedAtMs, m_iListenerIncarnation, m_iRawTune;
 	float m_fFrequencyMHz;
@@ -24,6 +25,7 @@ class RICON_GameRadioRfPoint
 		RICON_GameRadioRfPoint copy = new RICON_GameRadioRfPoint();
 		copy.m_iAttempt = m_iAttempt; copy.m_iTickMs = m_iTickMs; copy.m_iDeadlineMs = m_iDeadlineMs;
 		copy.m_iTxGeneration = m_iTxGeneration; copy.m_iTxAdmission = m_iTxAdmission; copy.m_iRxAdmission = m_iRxAdmission;
+		copy.m_iPositionSampleSkewMs = m_iPositionSampleSkewMs;
 		copy.m_fDistanceM = m_fDistanceM; copy.m_iLinkId = m_iLinkId; copy.m_iIssuedAtMs = m_iIssuedAtMs;
 		copy.m_iListenerIncarnation = m_iListenerIncarnation; copy.m_iRawTune = m_iRawTune; copy.m_fFrequencyMHz = m_fFrequencyMHz;
 		copy.m_Route = m_Route.CloneRoute(); copy.m_Context = m_Context.CloneContext();
@@ -42,7 +44,8 @@ class RICON_GameRadioRfPoint
 	bool SamePoint(RICON_GameRadioRfPoint other)
 	{
 		return SameScope(other) && m_iAttempt == other.m_iAttempt && m_iTickMs == other.m_iTickMs
-			&& m_iDeadlineMs == other.m_iDeadlineMs && m_fDistanceM == other.m_fDistanceM;
+			&& m_iDeadlineMs == other.m_iDeadlineMs && m_fDistanceM == other.m_fDistanceM
+			&& m_iPositionSampleSkewMs == other.m_iPositionSampleSkewMs;
 	}
 }
 
@@ -51,6 +54,7 @@ class RICON_GameRadioRfCommit
 {
 	int m_iAttempt, m_iEpoch, m_iTickMs;
 	int m_iPositionReadStartedMs = -1;
+	int m_iPositionSampleSkewMs = -1;
 	ref RICON_GameRadioInventory m_Inventory;
 	ref RICON_GameRadioPttOwner m_Ptt;
 	ref RICON_GameOpenRadioRfProfile m_Profile;
@@ -81,6 +85,32 @@ class RICON_GameRelayInputRfPoint
 }
 
 //! Authored GameMode opt-in: replace the base manager, never install two managers on the same mode.
+class RICON_GameVoiceOffer
+{
+	SCR_PlayerController m_Sender;
+	int m_iSentMs = -1;
+	int m_iStreamId;
+	int m_iRfTickMs;
+	int m_iRfAttempt;
+	int m_iRevision = 1;
+	int m_iFirstSampleIndex;
+	int m_iConfirmedRevision, m_iFrameCount, m_iWindowEndMs;
+	int m_iSuccessorOfferMs = -1;
+	int m_iSuccessorGuardMs;
+	bool m_bNextRequested;
+}
+
+//! A validated sender and stream used only during one synchronous PCM receive call.
+class RICON_GameOpenRadioInput
+{
+	ref RICON_MediaStreamOwner m_Owner;
+	ref RICON_MediaStreamBinding m_Source;
+	ref RICON_GameControllerLifecycle m_Bridge;
+	ref RICON_LifecycleStateMachine m_Lifecycle;
+	int m_iNowMs;
+	string m_sTimebaseId;
+}
+
 class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 {
 	[Attribute("64", UIWidgets.EditBox, "Player binding capacity; match the scenario/server budget")]
@@ -115,6 +145,19 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 	protected bool m_bInventoryOpenRadioAdmissions;
 	[Attribute("0", UIWidgets.CheckBox, "Enable assumed pocket, manpack and driver-operated RF profiles")]
 	protected bool m_bInventoryMixedEquipment;
+	[Attribute("0", UIWidgets.CheckBox, "Open server-owned test PCM streams from committed radio PTT in in-game voice mode")]
+	protected bool m_bManageInGameVoice;
+	protected ref RICON_MediaStreamOwner m_GameVoiceStreams;
+	protected ref RICON_MediaListenerAuthority m_GameVoiceListeners;
+	protected ref RICON_MediaRpcTransport m_GameVoiceWire;
+	protected static const int GAME_VOICE_TEST_MAX_AGE_MS = 1000;
+	protected static const int GAME_VOICE_MEDIA_FRAMES_PER_TICK = 64;
+	// The first-frame clock can extend its lower bound by two milliseconds.
+	protected static const int GAME_VOICE_OFFER_DELAY_MS = 3;
+	protected ref map<int, ref RICON_MediaFanout> m_GameVoiceFanouts = new map<int, ref RICON_MediaFanout>();
+	protected ref map<int, ref RICON_GameVoiceOffer> m_GameVoiceOffers = new map<int, ref RICON_GameVoiceOffer>();
+	protected int m_iGameVoiceStreamSerial;
+	protected int m_iGameVoiceLastAttempt;
 	[Attribute("38000", UIWidgets.EditBox, "Common open radio carrier in kHz for the mixed-equipment demo")]
 	protected int m_iMixedRadioTuneKHz;
 	[Attribute("4096", UIWidgets.EditBox, "Maximum RF pair computations per mixed-equipment sample")]
@@ -122,7 +165,19 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 	protected ref map<string, ref RICON_GameRadioHardwareSettings> m_MixedRadioHardware;
 	protected ref map<IEntity, ref RICON_GmJammerRole> m_GmJammers = new map<IEntity, ref RICON_GmJammerRole>();
 	protected int m_iGmEmissionHighWater;
+	protected bool m_bGmCleanSamplePending;
 	protected ref map<BaseTransceiver, ref RICON_StockJammerSlot> m_StockJammerMutes = new map<BaseTransceiver, ref RICON_StockJammerSlot>();
+	[Attribute("1", UIWidgets.CheckBox, "Use composite world propagation (P.526 terrain + F-02 obstacles) for live RF and stock jamming")]
+	protected bool m_bUseCompositeWorldPropagation = true;
+	[Attribute("1", UIWidgets.CheckBox, "Учитывать радиотень рельефа/преград в стоковом VoN даже без активной РЭБ")]
+	protected bool m_bEnforceTerrainShadowMute = true;
+	protected ref RICON_PropagationPathCache m_CompositePathCache;
+	protected ref RICON_LinkEvaluator m_CompositeJammerEvaluator;
+	protected ref RICON_CompositePropagationModel m_CompositeWorldModel;
+	protected ref RICON_MultiBandPropagationModel m_CompositeMultiBand;
+	protected BaseWorld m_CompositeEvaluatorWorld;
+	protected string m_sCompositeEvaluatorBand;
+	protected int m_iLastWeatherSyncMs = -1;
 	[Attribute("1500", UIWidgets.EditBox, "Bounded server PTT lease milliseconds; no automatic renewal")]
 	protected int m_iInventoryPttTtlMs;
 
@@ -321,6 +376,14 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		m_CurrentGameRfPoints = null;
 		if (m_iGameRfAttempt < int.MAX) m_iGameRfAttempt++;
 		int attempt = m_iGameRfAttempt;
+		// The disconnect callback can run before the native controller has been removed.
+		ref RICON_GameControllerLifecycle bridge = m_InventoryBridge;
+		if (bridge)
+		{
+			int nowMs = bridge.ReadWireAuthorityTime(m_InventoryLifecycle);
+			if (nowMs >= 0) bridge.ReconcileKnownAt(nowMs);
+		}
+		if (!CurrentInventory(inventory, expectedEpoch)) return;
 		string status = inventory.Reconcile();
 		if (!CurrentInventory(inventory, expectedEpoch)) return;
 		ref RICON_GameRadioPttOwner ptt = m_InventoryPtt;
@@ -332,6 +395,7 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			PollTs3Bindings();
 			if (m_GameRfProfile && status == "OK" && attempt == m_iGameRfAttempt) PublishGameOpenRadioRfTick(expectedEpoch);
 		}
+		if (m_GameVoiceStreams && attempt == m_iGameRfAttempt && m_iGameVoiceLastAttempt != attempt) RetireGameVoiceRoutes();
 		PollStockJamming(inventory, expectedEpoch, status);
 		ReportInventory(status);
 		if (CurrentInventory(inventory, expectedEpoch) && (status == "CLOSED" || status == "SCOPE_LOST")) StopInventory();
@@ -431,7 +495,8 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			|| sampleMs <= m_iLastGameRfSampleMs) { TraceRadioDevRf("SNAPSHOT_STALE"); return; }
 		m_iLastGameRfSampleMs = sampleMs;
 		RICON_TemporalProducerTick tick;
-		string built = BuildGameOpenRadioRfTick(profile, roster, slots, emissions, networkId, channelId, sampleMs, tick);
+		int positionSampleSkewMs;
+		string built = BuildGameOpenRadioRfTick(profile, roster, slots, emissions, networkId, channelId, sampleMs, tick, positionSampleSkewMs);
 		if (built != "OK") { TraceRadioDevRf(built); ReportInventory("GAME_RF_" + built); return; }
 		if (!CurrentInventory(inventory, expectedEpoch) || m_GameRfRoster != roster) return;
 		ref RICON_LifecycleStateMachine lifecycle = m_InventoryLifecycle;
@@ -442,6 +507,13 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		if (result.m_sCode != "OK") { TraceRadioDevRf(result.m_sCode); ReportInventory("GAME_RF_" + result.m_sCode); return; }
 		if (CurrentInventory(inventory, expectedEpoch) && m_GameRfRoster == roster)
 		{
+			m_bGmCleanSamplePending = false;
+			foreach (RICON_RxEnvironment environment : tick.m_PairInput.m_aRxEnvironments)
+			{
+				if (!environment.m_bHasInterference) continue;
+				m_bGmCleanSamplePending = true;
+				break;
+			}
 			ref RICON_GameRadioRfCommit committed;
 			if (attempt > 0 && attempt < int.MAX && attempt == m_iGameRfAttempt && m_InventoryLifecycle == lifecycle
 				&& publication && publication == m_TemporalAuthorityJournal && receivers == m_InventoryReceivers)
@@ -449,6 +521,7 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 				committed = new RICON_GameRadioRfCommit();
 				committed.m_iAttempt = attempt; committed.m_iEpoch = expectedEpoch; committed.m_iTickMs = sampleMs;
 				committed.m_iPositionReadStartedMs = positionReadStartedMs;
+				committed.m_iPositionSampleSkewMs = positionSampleSkewMs;
 				committed.m_Inventory = inventory; committed.m_Ptt = ptt; committed.m_Profile = profile;
 				committed.m_Publication = publication;
 				committed.m_Lifecycle = lifecycle; committed.m_Receivers = receivers;
@@ -457,6 +530,8 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			}
 			if (committed) TraceRadioDevRf("OK", committed);
 			if (committed) RICON_PublishTs3RoutePulls(committed);
+			if (committed && m_bManageInGameVoice && RICON_StartupStatusProtocol.InGameVoiceRequested())
+				RefreshGameVoiceRoutes(committed);
 			OnGameOpenRadioRfCommitted(tick, result, emissions);
 			if (m_GameRfCommit == committed) m_GameRfCommit = null;
 		}
@@ -511,6 +586,468 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 	protected void OnGameOpenRadioRfCommitted(RICON_TemporalProducerTick tick,
 		RICON_TemporalPublicationResult result, array<ref RICON_GameRadioPttEmission> emissions) {}
 
+	protected void RetireGameVoiceRoutes()
+	{
+		if (!m_GameVoiceStreams) return;
+		foreach (int lease, RICON_GameVoiceOffer offer : m_GameVoiceOffers)
+		{
+			if (offer.m_Sender) offer.m_Sender.RICON_RevokeGameVoiceStream(lease);
+		}
+		m_GameVoiceOffers.Clear();
+		if (GetGame() && GetGame().GetCallqueue()) GetGame().GetCallqueue().Remove(SendGameVoiceOffer);
+		m_GameVoiceStreams.RetireActiveScopes();
+		m_GameVoiceFanouts.Clear();
+	}
+
+	protected void CloseGameVoiceRoutes()
+	{
+		if (!m_GameVoiceStreams) return;
+		RetireGameVoiceRoutes();
+		if (m_GameVoiceStreams == m_GameOpenRadioPcmOwner) m_GameOpenRadioPcmOwner = null;
+		m_GameVoiceStreams.Close();
+		m_GameVoiceStreams = null;
+		if (m_GameVoiceWire && m_GameVoiceWire == m_MediaWireTransport)
+		{
+			m_GameVoiceWire.Close();
+			m_MediaWireTransport = null;
+		}
+		m_GameVoiceWire = null;
+		if (m_GameVoiceListeners && m_GameVoiceListeners == m_MediaListenerAuthority)
+		{
+			m_GameVoiceListeners.Close();
+			m_MediaListenerAuthority = null;
+			m_iOpenRadioNetworkId = 0;
+		}
+		m_GameVoiceListeners = null;
+	}
+
+	protected RICON_MediaStreamBinding OpenGameVoiceStream(RICON_MediaStreamOwner streams, RICON_GameRadioPttEmission emission, int now)
+	{
+		RICON_GameRadioPttContext context = emission.m_Context;
+		RICON_MediaStreamBinding source = new RICON_MediaStreamBinding();
+		source.m_iPlayerId = context.m_iPlayerId;
+		source.m_iPlayerGeneration = context.m_iGeneration;
+		source.m_iConnectionId = context.m_iConnectionId;
+		source.m_iEntityId = context.m_iEntityId;
+		source.m_iSessionEpoch = context.m_iEpoch;
+		source.m_iLeaseId = emission.m_iLeaseId;
+		source.m_iDeviceId = emission.m_iDeviceId;
+		source.m_iTxTransceiverIndex = emission.m_iTxTransceiverIndex;
+		source.m_iNetworkTypeId = emission.m_iNetworkId;
+		source.m_iChannelId = emission.m_iChannelId;
+		source.m_iStreamId = m_iGameVoiceStreamSerial + 1;
+		source.m_iStreamGeneration = 1;
+		source.m_iCaptureEpoch = 1;
+		source.m_iFormatEpoch = 1;
+		source.m_sProfileId = RICON_MediaPcmTestProfile.PROFILE_ID;
+		if (!streams.Open(source, now, 1)) return null;
+		m_iGameVoiceStreamSerial = source.m_iStreamId;
+		return source;
+	}
+
+	protected void RefreshGameVoiceRoutes(RICON_GameRadioRfCommit commit)
+	{
+		int now = commit.m_iTickMs;
+		if (!GameRfCommitCurrent(commit, now)) return;
+		if (!m_GameVoiceStreams)
+		{
+			if (commit.m_Emissions.IsEmpty() || m_MediaWireTransport || GameOpenRadioPcmBound() || m_OpenRadioTickSource) return;
+			RICON_MediaStreamOwner owner = new RICON_MediaStreamOwner();
+			if (!owner.Configure(commit.m_Lifecycle, m_iInventoryMaxActiveLeases, GAME_VOICE_MEDIA_FRAMES_PER_TICK, 64, RICON_MediaPcmTestProfile.PAYLOAD_BYTES)
+				|| !ConfigureMediaListenerAuthority(commit.m_Lifecycle, owner, commit.m_Profile.m_Limits.m_iMaxPairs, m_iInventoryNetworkId)) return;
+			m_GameVoiceStreams = owner;
+			m_GameVoiceListeners = m_MediaListenerAuthority;
+			m_GameVoiceWire = EnableMediaWireTransport(commit.m_Lifecycle,
+				Math.Min(64, commit.m_Profile.m_Limits.m_iMaxPairs), 500, 4096, "game-open-rf", true);
+			if (!m_GameVoiceWire || !BindGameOpenRadioPcm(owner, now, GAME_VOICE_TEST_MAX_AGE_MS))
+			{
+				CloseGameVoiceRoutes();
+				return;
+			}
+		}
+		ref RICON_MediaStreamOwner streams = m_GameVoiceStreams;
+		if (!streams.Synchronize(now)) return;
+		SweepGameVoiceInstalls(now);
+		if (streams != m_GameVoiceStreams || !GameRfCommitCurrent(commit, now)) return;
+		set<int> kept = new set<int>();
+		foreach (RICON_GameRadioPttEmission emission : commit.m_Emissions)
+		{
+			if (!GameRfCommitCurrent(commit, now) || streams != m_GameVoiceStreams) return;
+			if (!RICON_OpenRadioPairProjector.BindGameEmission(commit.m_Lifecycle, emission, now)) continue;
+			RICON_GameRadioPttContext context = emission.m_Context;
+			SCR_PlayerController sender = m_InventoryBridge.ResolveRemoteRecipient(context.m_iPlayerId, context.m_iConnectionId, context.m_iGeneration, context.m_iEntityId);
+			if (!sender
+				|| commit.m_Receivers.ReadRecordedOpenEndpointAdmission(emission.m_iDeviceId, emission.m_iTxTransceiverIndex, emission.m_iTxGeneration,
+					emission.m_iNetworkId, emission.m_iChannelId, commit.m_Profile.m_Radio.m_iExpectedTuningValue, now) <= 0) continue;
+			int lease = emission.m_iLeaseId;
+			RICON_MediaStreamBinding source = streams.ReadCurrentSource(commit.m_iEpoch, lease, now);
+			RICON_MediaFanout fanout = m_GameVoiceFanouts.Get(lease);
+			if (!source && !fanout && m_iGameVoiceStreamSerial < int.MAX - 1)
+			{
+				if (!m_InventoryBridge.AllBindingsCurrent()) continue;
+				source = OpenGameVoiceStream(streams, emission, now);
+				if (!source) continue;
+				fanout = OpenMediaDirectRoutes(streams, commit.m_Lifecycle, source, now, commit.m_Profile.m_Limits.m_iMaxListeners,
+					GAME_VOICE_MEDIA_FRAMES_PER_TICK, RICON_MediaPcmTestProfile.PAYLOAD_BYTES);
+				if (!fanout) { streams.Retire(commit.m_iEpoch, lease, now); continue; }
+				if (streams != m_GameVoiceStreams || !GameRfCommitCurrent(commit, now)) return;
+				m_GameVoiceFanouts.Set(lease, fanout);
+			}
+			if (!source || !fanout || source.m_iTxTransceiverIndex != emission.m_iTxTransceiverIndex) continue;
+			array<ref RICON_MediaEgressRoute> routes = {};
+			if (!fanout.ReadOpenRadioRoutes(now, routes)) continue;
+			if (streams != m_GameVoiceStreams || !GameRfCommitCurrent(commit, now)) return;
+			RICON_GameVoiceOffer offer = m_GameVoiceOffers.Get(lease);
+			if (offer && offer.m_Sender != sender) continue;
+			kept.Insert(lease);
+			foreach (RICON_MediaEgressRoute observedRoute : routes)
+				fanout.ObserveGameRfCoverage(observedRoute, now, this);
+			if (streams != m_GameVoiceStreams || !GameRfCommitCurrent(commit, now)) return;
+			if (offer && RICON_MediaCaptureClock.IsRollingTestWindow(offer.m_iFrameCount))
+			{
+				foreach (RICON_MediaEgressRoute rollingRoute : routes)
+				{
+					if (!GameRfCommitCurrent(commit, now)) return;
+					if (m_GameVoiceWire.HasGameVoiceInstall(rollingRoute)) continue;
+					int grantMs = fanout.ReadGameVoiceGrantTime(rollingRoute, now);
+					int sample = streams.ReadRollingCutover(source, grantMs, now);
+					if (sample < 0 || !GameRfCommitCurrent(commit, now)) continue;
+					int firstSequence = sample / RICON_MediaPcmTestProfile.FRAME_SAMPLES + 1;
+					fanout.PrimeGameVoiceRoute(m_GameVoiceWire, rollingRoute, firstSequence, sample, emission.m_iDeadlineMs, now);
+				}
+			}
+			if (!offer && !routes.IsEmpty())
+			{
+				offer = new RICON_GameVoiceOffer();
+				offer.m_Sender = sender;
+				offer.m_iStreamId = source.m_iStreamId;
+				m_GameVoiceOffers.Set(lease, offer);
+			}
+			if (offer && offer.m_bNextRequested && now > offer.m_iWindowEndMs && !routes.IsEmpty()
+				&& streams.SealDrainedTestCapture(source, now))
+			{
+				offer.m_iRevision++;
+				offer.m_iFirstSampleIndex += offer.m_iFrameCount * RICON_MediaPcmTestProfile.FRAME_SAMPLES;
+				offer.m_iSentMs = -1;
+				offer.m_bNextRequested = false;
+				offer.m_iSuccessorOfferMs = -1;
+				offer.m_iSuccessorGuardMs = 0;
+			}
+			if (offer && offer.m_iSentMs >= 0 && offer.m_iConfirmedRevision < offer.m_iRevision
+				&& now - offer.m_iSentMs > RICON_MediaCaptureClock.FIRST_TEST_FRAME_MAX_ROUND_TRIP_MS)
+			{
+				if (RICON_RadioDev.Enabled())
+					PrintFormat("[RICON_DEV] VOICE captureTimeout lease=%1 stream=%2 revision=%3 challenge=%4",
+						lease, source.m_iStreamId, offer.m_iRevision, offer.m_iRfAttempt);
+				offer.m_iSentMs = -1;
+			}
+			if (offer && offer.m_iSentMs < 0 && offer.m_iRfAttempt != commit.m_iAttempt && !routes.IsEmpty())
+			{
+				int firstSequence = offer.m_iFirstSampleIndex / RICON_MediaPcmTestProfile.FRAME_SAMPLES + 1;
+				foreach (RICON_MediaEgressRoute initialRoute : routes)
+				{
+					if (!GameRfCommitCurrent(commit, now)) return;
+					fanout.PrimeGameVoiceRoute(m_GameVoiceWire, initialRoute, firstSequence,
+						offer.m_iFirstSampleIndex, emission.m_iDeadlineMs, now);
+				}
+				if (!GameRfCommitCurrent(commit, now)) return;
+				offer.m_iRfTickMs = now;
+				offer.m_iRfAttempt = commit.m_iAttempt;
+				GetGame().GetCallqueue().CallLater(SendGameVoiceOffer, GAME_VOICE_OFFER_DELAY_MS, false,
+					commit.m_iEpoch, lease, offer.m_iStreamId, offer.m_iRfAttempt);
+			}
+			if (streams.UsesMappedCapture(source))
+			{
+				ref RICON_MediaRpcTransport wire = m_GameVoiceWire;
+				bool packetizing = wire && wire.BeginGameMediaPackets(fanout, now);
+				int queued, consumed, sent, attempted;
+				int sendBudget = routes.Count() * GAME_VOICE_MEDIA_FRAMES_PER_TICK;
+				bool dispatchReady = true;
+				RICON_EMediaDispatchDecision dispatchResult = RICON_EMediaDispatchDecision.EMPTY;
+				while (consumed < GAME_VOICE_MEDIA_FRAMES_PER_TICK && GameRfCommitCurrent(commit, now))
+				{
+					int frameLimit = Math.Min(GAME_VOICE_MEDIA_FRAMES_PER_TICK - consumed, RICON_GameMediaPacket.MAX_FRAMES);
+					int frames;
+					int result = fanout.FanOutGameHistory(now, emission.m_iDeadlineMs, GAME_VOICE_TEST_MAX_AGE_MS, frameLimit, frames);
+					if (frames == 0) break;
+					consumed += frames;
+					queued += result;
+					if (result > 0 && dispatchReady && attempted < sendBudget)
+					{
+						int batchBudget = Math.Min(result, sendBudget - attempted);
+						int attempts;
+						int dispatched = DispatchGameVoiceFrames(commit, fanout, batchBudget, attempts, dispatchResult);
+						attempted += attempts;
+						sent += dispatched;
+						dispatchReady = dispatched == batchBudget;
+					}
+				}
+				if (consumed > 0 && RICON_RadioDev.Enabled())
+					PrintFormat("[RICON_DEV] VOICE fanout lease=%1 stream=%2 routes=%3 queued=%4 tick=%5",
+						lease, source.m_iStreamId, routes.Count(), queued, now);
+				if (attempted < sendBudget)
+				{
+					int remainingAttempts;
+					sent += DispatchGameVoiceFrames(commit, fanout, sendBudget - attempted, remainingAttempts, dispatchResult);
+				}
+				int packets = sent;
+				if (packetizing) sent = wire.EndGameMediaPackets(GameRfCommitCurrent(commit, now), packets);
+				if ((queued > 0 || sent > 0) && RICON_RadioDev.Enabled())
+					PrintFormat("[RICON_DEV] VOICE dispatch lease=%1 stream=%2 submitted=%3 tick=%4 result=%5 packets=%6",
+						lease, source.m_iStreamId, sent, now, typename.EnumToString(RICON_EMediaDispatchDecision, dispatchResult), packets);
+			}
+			if (RICON_RadioDev.Enabled())
+			{
+				PrintFormat("[RICON_DEV] VOICE stream=%1 lease=%2 routes=%3 tick=%4 player=%5 txDevice=%6 txSlot=%7",
+					source.m_iStreamId, lease, routes.Count(), now, source.m_iPlayerId, source.m_iDeviceId, source.m_iTxTransceiverIndex);
+				foreach (RICON_MediaEgressRoute route : routes)
+					PrintFormat("[RICON_DEV] VOICE route=%1 stream=%2 listener=%3 device=%4 slot=%5 tick=%6",
+						route.m_iRouteId, source.m_iStreamId, route.m_iListenerPlayerId, route.m_iRxDeviceId, route.m_iRxTransceiverIndex, now);
+			}
+		}
+		if (streams != m_GameVoiceStreams || !GameRfCommitCurrent(commit, now)) return;
+		for (int i = m_GameVoiceFanouts.Count() - 1; i >= 0; i--)
+		{
+			int priorLease = m_GameVoiceFanouts.GetKey(i);
+			if (kept.Contains(priorLease)) continue;
+			RICON_GameVoiceOffer priorOffer = m_GameVoiceOffers.Get(priorLease);
+			if (priorOffer && priorOffer.m_Sender) priorOffer.m_Sender.RICON_RevokeGameVoiceStream(priorLease);
+			m_GameVoiceOffers.Remove(priorLease);
+			streams.Retire(commit.m_iEpoch, priorLease, now);
+			m_GameVoiceFanouts.RemoveElement(i);
+			if (RICON_RadioDev.Enabled()) PrintFormat("[RICON_DEV] VOICE retiredLease=%1 tick=%2", priorLease, now);
+		}
+		m_iGameVoiceLastAttempt = commit.m_iAttempt;
+	}
+
+	protected int DispatchGameVoiceFrames(RICON_GameRadioRfCommit commit, RICON_MediaFanout fanout, int budget,
+		out int attempts, out RICON_EMediaDispatchDecision result)
+	{
+		attempts = 0;
+		result = RICON_EMediaDispatchDecision.EMPTY;
+		int now = commit.m_iTickMs;
+		int sent;
+		while (attempts < budget && GameRfCommitCurrent(commit, now))
+		{
+			int staged;
+			result = fanout.DispatchGameFrames(now, m_GameVoiceWire, budget - attempts, staged);
+			attempts += Math.Max(1, staged);
+			sent += staged;
+			if (m_GameVoiceWire && m_GameVoiceWire.HasReadyGameMediaPacket() && GameRfCommitCurrent(commit, now))
+				m_GameVoiceWire.FlushReadyGameMediaPacket();
+			if (result != RICON_EMediaDispatchDecision.ACCEPTED) break;
+		}
+		return sent;
+	}
+
+	protected void SweepGameVoiceInstalls(int nowMs)
+	{
+		ref RICON_MediaRpcTransport wire = m_GameVoiceWire;
+		array<ref RICON_MediaEgressRoute> expired = {};
+		if (!wire || !wire.ReadExpiredInstalls(nowMs, expired)) return;
+		foreach (RICON_MediaEgressRoute route : expired)
+		{
+			if (wire != m_GameVoiceWire) return;
+			RICON_MediaFanout fanout = m_GameVoiceFanouts.Get(route.m_Source.m_iLeaseId);
+			if (!fanout || !fanout.RetireExpiredWireInstall(wire, route, nowMs)) wire.RetireBranch(route, nowMs);
+			if (RICON_RadioDev.Enabled())
+				PrintFormat("[RICON_DEV] VOICE installTimeout route=%1 listener=%2 stream=%3 tick=%4",
+					route.m_iRouteId, route.m_iListenerPlayerId, route.m_Source.m_iStreamId, nowMs);
+		}
+	}
+
+	protected void SendGameVoiceOffer(int epoch, int lease, int stream, int rfAttempt)
+	{
+		ref RICON_GameVoiceOffer offer = m_GameVoiceOffers.Get(lease);
+		if (!m_GameVoiceStreams || epoch != GetSessionEpoch() || !offer || offer.m_iStreamId != stream
+			|| offer.m_iRfAttempt != rfAttempt || offer.m_iSentMs >= 0) return;
+		ref RICON_GameRadioPttEmission emission = ReadGameRadioEmission(offer.m_Sender, lease);
+		if (m_GameVoiceOffers.Get(lease) != offer || !m_GameVoiceStreams) return;
+		if (!emission || offer.m_iRfAttempt != m_iGameRfAttempt || m_iGameVoiceLastAttempt != m_iGameRfAttempt)
+			return;
+		int now = emission.m_iServerNowMs;
+		if (now - offer.m_iRfTickMs < GAME_VOICE_OFFER_DELAY_MS)
+		{
+			GetGame().GetCallqueue().CallLater(SendGameVoiceOffer, GAME_VOICE_OFFER_DELAY_MS, false, epoch, lease, stream, rfAttempt);
+			return;
+		}
+		ref RICON_MediaStreamBinding source = m_GameVoiceStreams.ReadCurrentSource(epoch, lease, now);
+		if (!source || source.m_iStreamId != offer.m_iStreamId
+			|| !offer.m_Sender.RICON_AssignGameVoiceStream(emission.m_Context, lease, source.m_iStreamId,
+				offer.m_iRevision, offer.m_iFirstSampleIndex, rfAttempt))
+			return;
+		offer.m_iSentMs = now;
+		if (RICON_RadioDev.Enabled())
+			PrintFormat("[RICON_DEV] VOICE captureOffer lease=%1 stream=%2 rfTick=%3 sent=%4 challenge=%5",
+				lease, source.m_iStreamId, offer.m_iRfTickMs, now, rfAttempt);
+	}
+
+	void RequestNextGameVoiceTestWindow(SCR_PlayerController sender, int epoch, int lease, int stream, int revision)
+	{
+		RICON_GameVoiceOffer offer = m_GameVoiceOffers.Get(lease);
+		if (!IsAuthority() || !offer || !sender || offer.m_Sender != sender || epoch != GetSessionEpoch()
+			|| offer.m_iStreamId != stream || offer.m_iRevision != revision || offer.m_iConfirmedRevision != revision
+			|| revision >= int.MAX - 1 || offer.m_iFirstSampleIndex > int.MAX - 2 * Math.Max(offer.m_iFrameCount, RICON_MediaCaptureClock.GAME_TEST_CAPTURE_MAX_FRAMES)
+				* RICON_MediaPcmTestProfile.FRAME_SAMPLES) return;
+		offer.m_bNextRequested = true;
+	}
+
+	void RequestRollingVoiceTestExtension(SCR_PlayerController sender, int epoch, int lease, int stream, int revision, int challenge, int priorFrames,
+		int measuredOfferMs = -1, int localWitnessMs = -1)
+	{
+		ref RICON_GameVoiceOffer offer = m_GameVoiceOffers.Get(lease);
+		ref RICON_MediaStreamOwner streams = m_GameVoiceStreams;
+		if (!IsAuthority() || !streams || !offer || !sender || offer.m_Sender != sender || epoch != GetSessionEpoch()
+			|| offer.m_iStreamId != stream || offer.m_iRevision != revision || offer.m_iConfirmedRevision != revision
+			|| offer.m_iRfAttempt != challenge || offer.m_bNextRequested || !RICON_MediaCaptureClock.CanExtendRollingTestWindow(priorFrames)) return;
+		ref RICON_GameRadioPttEmission emission = ReadGameRadioEmission(sender, lease);
+		if (!emission || streams != m_GameVoiceStreams || offer != m_GameVoiceOffers.Get(lease)) return;
+		int now = emission.m_iServerNowMs;
+		ref RICON_MediaStreamBinding source = streams.ReadCurrentSource(epoch, lease, now);
+		if (!source || source.m_iStreamId != stream || source.m_iDeviceId != emission.m_iDeviceId
+			|| source.m_iTxTransceiverIndex != emission.m_iTxTransceiverIndex) return;
+		bool successor = priorFrames == RICON_MediaCaptureClock.MAX_ROLLING_TEST_FRAMES;
+		if (measuredOfferMs >= 0 && (!successor || offer.m_iSuccessorOfferMs != measuredOfferMs || localWitnessMs < 0)) return;
+		if (successor && offer.m_iFrameCount == priorFrames && measuredOfferMs < 0)
+		{
+			if (offer.m_iSuccessorOfferMs < 0)
+			{
+				offer.m_iSuccessorOfferMs = now;
+				sender.RICON_OfferRollingVoiceSuccessorClock(epoch, lease, stream, revision, challenge, now);
+			}
+			return;
+		}
+		int extendedFrames = priorFrames + RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
+		int windowEndMs;
+		if (offer.m_iFrameCount == priorFrames
+			&& streams.ExtendRollingTestCapture(source, now, priorFrames, windowEndMs, measuredOfferMs, localWitnessMs))
+		{
+			offer.m_iFrameCount = extendedFrames;
+			offer.m_iWindowEndMs = windowEndMs;
+			if (successor)
+			{
+				offer.m_iSuccessorGuardMs = now - measuredOfferMs + RICON_MediaCaptureClock.ROLLING_TEST_GUARD_MARGIN_MS;
+				if (RICON_RadioDev.Enabled())
+					PrintFormat("[RICON_DEV] VOICE successorMeasured lease=%1 stream=%2 sent=%3 received=%4 guardMs=%5",
+						lease, stream, measuredOfferMs, now, offer.m_iSuccessorGuardMs);
+			}
+			if (RICON_RadioDev.Enabled())
+				PrintFormat("[RICON_DEV] VOICE rollingExtended lease=%1 stream=%2 revision=%3 count=%4",
+					lease, stream, revision, extendedFrames);
+		}
+		bool granted = offer.m_iFrameCount == extendedFrames;
+		if (successor)
+		{
+			sender.RICON_AcknowledgeRollingVoiceTestExtension(epoch, lease, stream, revision, challenge, priorFrames,
+				granted, offer.m_iSuccessorOfferMs, offer.m_iSuccessorGuardMs);
+			if (!granted) offer.m_iSuccessorOfferMs = -1;
+		}
+		else sender.RICON_AcknowledgeRollingVoiceTestExtension(epoch, lease, stream, revision, challenge, priorFrames, granted);
+	}
+
+	void RequestRollingVoiceTestPromotion(SCR_PlayerController sender, int epoch, int lease, int stream, int revision, int challenge, int firstSampleIndex)
+	{
+		ref RICON_GameVoiceOffer offer = m_GameVoiceOffers.Get(lease);
+		ref RICON_MediaStreamOwner streams = m_GameVoiceStreams;
+		if (!IsAuthority() || !streams || !offer || !sender || offer.m_Sender != sender || epoch != GetSessionEpoch()
+			|| offer.m_iStreamId != stream || offer.m_iRevision != revision || offer.m_iConfirmedRevision != revision
+			|| offer.m_iRfAttempt != challenge || offer.m_bNextRequested
+			|| offer.m_iFrameCount != RICON_MediaCaptureClock.PREPARED_ROLLING_TEST_FRAMES) return;
+		ref RICON_GameRadioPttEmission emission = ReadGameRadioEmission(sender, lease);
+		if (!emission || streams != m_GameVoiceStreams || offer != m_GameVoiceOffers.Get(lease)) return;
+		int now = emission.m_iServerNowMs;
+		ref RICON_MediaStreamBinding source = streams.ReadCurrentSource(epoch, lease, now);
+		if (!source || source.m_iStreamId != stream || source.m_iDeviceId != emission.m_iDeviceId
+			|| source.m_iTxTransceiverIndex != emission.m_iTxTransceiverIndex) return;
+		int nextChallenge = m_iGameRfAttempt;
+		int endMs;
+		if (nextChallenge <= challenge || nextChallenge >= int.MAX
+			|| !streams.PromoteRollingTestSuccessor(source, now, firstSampleIndex, endMs))
+		{
+			sender.RICON_AcknowledgeRollingVoiceTestPromotion(epoch, lease, stream, revision, challenge, firstSampleIndex, 0);
+			return;
+		}
+		offer.m_iFirstSampleIndex = firstSampleIndex;
+		offer.m_iFrameCount = RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
+		offer.m_iWindowEndMs = endMs;
+		offer.m_iRfAttempt = nextChallenge;
+		offer.m_iSuccessorOfferMs = -1;
+		offer.m_iSuccessorGuardMs = 0;
+		if (RICON_RadioDev.Enabled())
+			PrintFormat("[RICON_DEV] VOICE successorPromoted lease=%1 stream=%2 first=%3 challenge=%4",
+				lease, stream, firstSampleIndex, nextChallenge);
+		sender.RICON_AcknowledgeRollingVoiceTestPromotion(epoch, lease, stream, revision, challenge, firstSampleIndex, nextChallenge);
+	}
+
+	void ConfirmGameVoiceTestFrame(SCR_PlayerController sender, int epoch, int lease, int stream, int localStartMs,
+		int frameCount, int revision, int challenge)
+	{
+		ref RICON_GameVoiceOffer offer = m_GameVoiceOffers.Get(lease);
+		ref RICON_MediaStreamOwner streams = m_GameVoiceStreams;
+		if (!IsAuthority() || !streams || !offer || offer.m_iSentMs < 0 || !sender || offer.m_Sender != sender || offer.m_iStreamId != stream
+			|| epoch != GetSessionEpoch() || offer.m_iRevision != revision || offer.m_iConfirmedRevision >= revision) return;
+		if (offer.m_iRfAttempt != challenge)
+		{
+			if (RICON_RadioDev.Enabled())
+				PrintFormat("[RICON_DEV] VOICE staleCaptureChallenge lease=%1 stream=%2 revision=%3 challenge=%4 expected=%5",
+					lease, stream, revision, challenge, offer.m_iRfAttempt);
+			return;
+		}
+		ref RICON_GameRadioPttEmission emission = ReadGameRadioEmission(sender, lease);
+		if (!emission || streams != m_GameVoiceStreams || offer != m_GameVoiceOffers.Get(lease)) return;
+		int receivedMs = emission.m_iServerNowMs;
+		ref RICON_MediaStreamBinding source = streams.ReadCurrentSource(epoch, lease, receivedMs);
+		if (!source || source.m_iStreamId != stream || source.m_iDeviceId != emission.m_iDeviceId
+			|| source.m_iTxTransceiverIndex != emission.m_iTxTransceiverIndex) return;
+		bool rolling = frameCount == 0;
+		if (revision > 1 && rolling != RICON_MediaCaptureClock.IsRollingTestWindow(offer.m_iFrameCount)) return;
+		ref RICON_MediaCaptureAnchor anchor;
+		if (rolling)
+		{
+			anchor = RICON_MediaCaptureClock.FirstRollingTestClock(source, offer.m_iSentMs, receivedMs, localStartMs,
+				revision, offer.m_iFirstSampleIndex);
+			frameCount = RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
+		}
+		else anchor = RICON_MediaCaptureClock.FirstTestFrame(source, offer.m_iSentMs, receivedMs, localStartMs,
+			frameCount, revision, offer.m_iFirstSampleIndex, RICON_MediaCaptureClock.GAME_TEST_CAPTURE_MAX_FRAMES);
+		if (!anchor) return;
+		int checkedFrames = frameCount;
+		if (rolling) checkedFrames = 1;
+		ref RICON_MediaCaptureEnvelope envelope = RICON_MediaCaptureClock.Map(anchor, source, offer.m_iFirstSampleIndex,
+			checkedFrames * RICON_MediaPcmTestProfile.FRAME_SAMPLES);
+		if (!envelope || envelope.m_iLowerMs <= offer.m_iRfTickMs || envelope.m_iLowerMs < emission.m_iIssuedAtMs || envelope.m_iUpperMs >= emission.m_iDeadlineMs
+			|| (revision > 1 && envelope.m_iLowerMs <= offer.m_iWindowEndMs)) return;
+		int windowEndMs = envelope.m_iUpperMs;
+		if (rolling)
+		{
+			ref RICON_MediaCaptureEnvelope last = RICON_MediaCaptureClock.LastRollingTestFrame(anchor, source);
+			if (!last) return;
+			windowEndMs = last.m_iUpperMs;
+		}
+		bool installed;
+		if (revision == 1) installed = streams.InstallCaptureAnchor(source, anchor, receivedMs, rolling);
+		else installed = streams.AdvanceTestCapture(source, anchor, offer.m_iFrameCount, receivedMs, RICON_MediaCaptureClock.GAME_TEST_CAPTURE_MAX_FRAMES);
+		if (!installed) return;
+		offer.m_iWindowEndMs = windowEndMs;
+		offer.m_iFrameCount = frameCount;
+		offer.m_iConfirmedRevision = revision;
+		if (rolling)
+		{
+			// Worst separation of the offer and the estimated frame end, including the bounded clock drift.
+			int guardMs = receivedMs - offer.m_iSentMs + RICON_MediaCaptureClock.ROLLING_TEST_GUARD_MARGIN_MS;
+			sender.RICON_AcknowledgeRollingVoiceTestClock(epoch, lease, stream, localStartMs, revision, challenge, guardMs);
+		}
+		else sender.RICON_AcknowledgeFirstVoiceTestFrame(epoch, lease, stream, localStartMs, frameCount, revision, challenge);
+		if (RICON_RadioDev.Enabled())
+		{
+			if (rolling) PrintFormat("[RICON_DEV] VOICE rollingClock lease=%1 stream=%2 maxErrorUs=%3", lease, stream, anchor.m_iMaxMappingErrorUs);
+			PrintFormat("[RICON_DEV] VOICE firstFrame lease=%1 stream=%2 offer=%3 receive=%4 startLocal=%5 lower=%6 upper=%7",
+				lease, stream, offer.m_iSentMs, receivedMs, localStartMs, envelope.m_iLowerMs, envelope.m_iUpperMs);
+			PrintFormat("[RICON_DEV] VOICE window lease=%1 stream=%2 revision=%3 first=%4 count=%5",
+				lease, stream, revision, offer.m_iFirstSampleIndex, frameCount);
+		}
+	}
+
 	//! The scenario attests motion, uninterrupted attachment and fixed RF inputs over this exact interval.
 	protected RICON_MediaFreeSpaceMotionLimits ReadAuthoredGameRfCoverageLimits(RICON_MediaEgressRoute route, int fromMs, int untilMs) { return null; }
 
@@ -559,6 +1096,45 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		return m_GameOpenRadioPcmOwner || (m_iGameOpenRadioPcmEpoch > 0 && m_iGameOpenRadioPcmEpoch == GetSessionEpoch());
 	}
 
+	void ReceiveOpenRadioPcmPacket(SCR_PlayerController sender, int epoch, int leaseId, int streamId, int firstSequence,
+		int firstSampleIndex, array<int> packet)
+	{
+		if (!IsAuthority() || !sender || !GameOpenRadioPcmBound()) return;
+		int frames = RICON_MediaPcmTestProfile.PackedFrameCount(packet);
+		int frameSamples = RICON_MediaPcmTestProfile.FRAME_SAMPLES;
+		if (frames == 0 || firstSequence > int.MAX - frames || !RICON_MediaWireV1.ValidRange(firstSequence, firstSampleIndex, frames * frameSamples)) return;
+		if (m_GameRelayInputPcmPoint)
+		{
+			for (int relayFrame = 0; relayFrame < frames && GameOpenRadioPcmBound(); relayFrame++)
+				ReceiveOpenRadioPcm(sender, epoch, leaseId, streamId, firstSequence + relayFrame, firstSampleIndex + relayFrame * frameSamples,
+					RICON_MediaPcmTestProfile.ReadPackedFrame(packet, relayFrame));
+			return;
+		}
+		if (m_bReceivingGameOpenRadioPcm) return;
+		m_bReceivingGameOpenRadioPcm = true;
+		ref RICON_GameOpenRadioInput input = new RICON_GameOpenRadioInput();
+		string error = ReadBoundGameOpenRadioInput(sender, epoch, leaseId, streamId, input);
+		array<string> results = {};
+		for (int frame = 0; frame < frames; frame++)
+		{
+			string result = error;
+			if (error.IsEmpty())
+			{
+				input.m_iNowMs = input.m_Bridge.ReadWireAuthorityTime(input.m_Lifecycle);
+				result = AcceptGameOpenRadioFrame(input, firstSequence + frame, firstSampleIndex + frame * frameSamples,
+					RICON_MediaPcmTestProfile.ReadPackedFrame(packet, frame));
+			}
+			results.Insert(result);
+		}
+		// Reporting invokes script listeners. Finish the validated packet before invoking them.
+		foreach (int index, string reported : results)
+		{
+			TraceRadioDevPcm(sender, leaseId, streamId, firstSequence + index, reported);
+			OnGameOpenRadioPcmResult(sender, leaseId, streamId, firstSequence + index, reported);
+		}
+		m_bReceivingGameOpenRadioPcm = false;
+	}
+
 	override bool StartOpenRadioLoop(RICON_LifecycleStateMachine lifecycle, RICON_MediaStreamOwner sourceOwner,
 		RICON_OpenRadioTickSource tickSource, RICON_MediaFanoutTransport transport, int intervalMs, int maxVisits, int maxCaptureAgeMs)
 	{
@@ -598,13 +1174,36 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 	protected string ReceiveBoundGameOpenRadioPcm(SCR_PlayerController sender, int epoch, int leaseId, int streamId,
 		int sequence, int firstSampleIndex, array<int> payload)
 	{
+		if (leaseId <= 0 || streamId <= 0 || sequence < 0 || firstSampleIndex < 0 || !payload
+			|| payload.Count() != RICON_MediaPcmTestProfile.PAYLOAD_BYTES) return "INVALID_FRAME";
+		ref RICON_GameOpenRadioInput input = new RICON_GameOpenRadioInput();
+		string error = ReadBoundGameOpenRadioInput(sender, epoch, leaseId, streamId, input);
+		if (!error.IsEmpty()) return error;
+		RICON_MediaStreamBinding source = input.m_Source;
+		if (!m_GameRelayInputPcmPoint || !m_GameRelayInputPcmPoint.m_Path.m_UpstreamRoute.m_Source.Same(source))
+			return AcceptGameOpenRadioFrame(input, sequence, firstSampleIndex, payload);
+		RICON_EMediaWindowDecision window;
+		ref RICON_QueuedMediaBlock accepted;
+		RICON_EMediaIngressDecision decision = input.m_Owner.AcceptRemotePcmWithReceipt(epoch, leaseId, streamId,
+			source.m_iPlayerId, source.m_iConnectionId, source.m_iPlayerGeneration, source.m_iEntityId, input.m_iNowMs,
+			sequence, firstSampleIndex, payload, m_iGameOpenRadioPcmMaxAgeMs, window, accepted, input.m_sTimebaseId);
+		if (decision == RICON_EMediaIngressDecision.ACCEPTED && accepted)
+		{
+			if (m_GameRelayInputPcmBacklog) PumpGameRelayInputPcmBacklog();
+			PrepareGameRelayInputPcm(sender, accepted, input.m_Owner, false);
+		}
+		return typename.EnumToString(RICON_EMediaIngressDecision, decision);
+	}
+
+	protected string ReadBoundGameOpenRadioInput(SCR_PlayerController sender, int epoch, int leaseId, int streamId,
+		RICON_GameOpenRadioInput input)
+	{
 		ref RICON_MediaStreamOwner owner = m_GameOpenRadioPcmOwner;
 		ref RICON_LifecycleStateMachine lifecycle = m_InventoryLifecycle;
 		ref RICON_GameControllerLifecycle bridge = m_InventoryBridge;
 		ref RICON_MediaRpcTransport transport = m_MediaWireTransport;
 		if (epoch != m_iGameOpenRadioPcmEpoch || !owner || !bridge || !CurrentPtt(m_InventoryPtt, epoch)) return "SCOPE_UNAVAILABLE";
-		if (leaseId <= 0 || streamId <= 0 || sequence < 0 || firstSampleIndex < 0 || !payload
-			|| payload.Count() != RICON_MediaPcmTestProfile.PAYLOAD_BYTES) return "INVALID_FRAME";
+		if (leaseId <= 0 || streamId <= 0) return "INVALID_FRAME";
 		int connectionId, generation, entityId;
 		if (!bridge.ReadRemoteSender(sender, connectionId, generation, entityId)) return "SENDER_MISMATCH";
 		ref RICON_GameRadioPttEmission emission = ReadGameRadioEmission(sender, leaseId);
@@ -623,24 +1222,22 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			|| source.m_iPlayerGeneration != generation || source.m_iEntityId != entityId || source.m_iDeviceId != emission.m_iDeviceId
 			|| source.m_iTxTransceiverIndex != emission.m_iTxTransceiverIndex || source.m_iNetworkTypeId != emission.m_iNetworkId
 			|| source.m_iChannelId != emission.m_iChannelId) return "BINDING_MISMATCH";
+		input.m_Owner = owner;
+		input.m_Source = source;
+		input.m_Bridge = bridge;
+		input.m_Lifecycle = lifecycle;
+		input.m_iNowMs = nowMs;
+		input.m_sTimebaseId = transport.GetRfTimebaseId();
+		return "";
+	}
+
+	protected string AcceptGameOpenRadioFrame(RICON_GameOpenRadioInput input, int sequence, int firstSampleIndex, array<int> payload)
+	{
+		RICON_MediaStreamBinding source = input.m_Source;
 		RICON_EMediaWindowDecision window;
-		RICON_EMediaIngressDecision decision;
-		ref RICON_QueuedMediaBlock accepted;
-		if (m_GameRelayInputPcmPoint && m_GameRelayInputPcmPoint.m_Path.m_UpstreamRoute.m_Source.Same(source))
-		{
-			decision = owner.AcceptRemotePcmWithReceipt(epoch, leaseId, streamId, context.m_iPlayerId, connectionId, generation,
-				entityId, nowMs, sequence, firstSampleIndex, payload, m_iGameOpenRadioPcmMaxAgeMs, window, accepted, transport.GetRfTimebaseId());
-			if (decision == RICON_EMediaIngressDecision.ACCEPTED && accepted)
-			{
-				if (m_GameRelayInputPcmBacklog) PumpGameRelayInputPcmBacklog();
-				PrepareGameRelayInputPcm(sender, accepted, owner, false);
-			}
-		}
-		else
-		{
-			decision = owner.AcceptRemotePcm(epoch, leaseId, streamId, context.m_iPlayerId, connectionId, generation,
-				entityId, nowMs, sequence, firstSampleIndex, payload, m_iGameOpenRadioPcmMaxAgeMs, window, transport.GetRfTimebaseId());
-		}
+		RICON_EMediaIngressDecision decision = input.m_Owner.AcceptRemotePcm(source.m_iSessionEpoch, source.m_iLeaseId, source.m_iStreamId,
+			source.m_iPlayerId, source.m_iConnectionId, source.m_iPlayerGeneration, source.m_iEntityId, input.m_iNowMs,
+			sequence, firstSampleIndex, payload, m_iGameOpenRadioPcmMaxAgeMs, window, input.m_sTimebaseId);
 		return typename.EnumToString(RICON_EMediaIngressDecision, decision);
 	}
 
@@ -669,7 +1266,7 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			|| point.m_Authority != authority || point.m_History != history || !authority || !history
 			|| !GameOpenRadioPcmInfrastructureCurrent(owner, committed.m_iEpoch)) return false;
 		RICON_MediaStreamBinding source = point.m_Path.m_UpstreamRoute.m_Source;
-		ref RICON_MediaCaptureAnchor anchor = owner.ReadCurrentCaptureAnchor(source, nowMs);
+		ref RICON_MediaCaptureAnchor anchor = owner.ReadCurrentCaptureAnchor(source, nowMs, firstSampleIndex);
 		ref RICON_MediaCaptureEnvelope first = RICON_MediaCaptureClock.Map(anchor, source, firstSampleIndex,
 			RICON_MediaPcmTestProfile.FRAME_SAMPLES);
 		if (!first || !history.Select(point.m_Path.m_UpstreamRoute, first, nowMs, false)) return false;
@@ -1224,7 +1821,8 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 	RICON_GameRadioRfPoint ReadGameRfCoveragePoint(RICON_MediaEgressRoute route, int linkId, int nowMs, RICON_TemporalPublicationOwner publication)
 	{
 		ref RICON_GameRadioRfCommit committed = m_GameRfCommit;
-		if (!GameRfCommitCurrent(committed, nowMs) || publication != committed.m_Publication || !route || !route.IsValid()) return null;
+		if (!GameRfCommitCurrent(committed, nowMs) || publication != committed.m_Publication || !route || !route.IsValid()
+			|| committed.m_iPositionSampleSkewMs < 0) return null;
 		RICON_TemporalProducerTick tick = committed.m_Tick;
 		RICON_PairServiceInput input = tick.m_PairInput;
 		RICON_RadioQueryContext context = input.m_Context;
@@ -1272,6 +1870,9 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			if (observation.m_iDeviceId == route.m_iRxDeviceId && observation.m_iTransceiverIndex == route.m_iRxTransceiverIndex) rx = endpoint;
 		}
 		if (!tx || !rx || !tx.m_Profile || !rx.m_Profile || !committed.m_Profile.m_Radio) return null;
+		if (tx.m_iAntennaReadUpperMs < nowMs || rx.m_iAntennaReadUpperMs < nowMs) return null;
+		int pairSampleSkewMs = Math.Max(tx.m_iAntennaReadUpperMs, rx.m_iAntennaReadUpperMs) - nowMs;
+		if (pairSampleSkewMs > committed.m_iPositionSampleSkewMs) return null;
 		float frequencyMHz = committed.m_Profile.m_Radio.m_fFrequencyMHz;
 		int rawTune = committed.m_Profile.m_Radio.m_iExpectedTuningValue;
 		float distanceM = vector.Distance(tx.m_Observation.m_vAntennaPos, rx.m_Observation.m_vAntennaPos);
@@ -1281,6 +1882,7 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 
 		RICON_GameRadioRfPoint point = new RICON_GameRadioRfPoint();
 		point.m_iAttempt = committed.m_iAttempt; point.m_iTickMs = nowMs; point.m_iDeadlineMs = emission.m_iDeadlineMs;
+		point.m_iPositionSampleSkewMs = pairSampleSkewMs;
 		point.m_iTxGeneration = emission.m_iTxGeneration; point.m_iTxAdmission = txSlot.m_iAdmission; point.m_iRxAdmission = rxSlot.m_iAdmission;
 		point.m_fDistanceM = distanceM; point.m_iLinkId = linkId; point.m_iIssuedAtMs = emission.m_iIssuedAtMs;
 		point.m_iListenerIncarnation = incarnation; point.m_iRawTune = rawTune; point.m_fFrequencyMHz = frequencyMHz;
@@ -1329,16 +1931,25 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			|| first.m_iAttempt + 1 != last.m_iAttempt || first.m_iTickMs >= last.m_iTickMs || last.m_iTickMs >= first.m_iDeadlineMs
 			|| !GameRfPointCurrent(committed, route, last)) return null;
 		RICON_MediaFreeSpaceMotionLimits limits = ReadAuthoredGameRfCoverageLimits(route.CloneRoute(), first.m_iTickMs, last.m_iTickMs);
-		if (!limits || !first.SamePoint(previous) || !last.SamePoint(current) || !GameRfPointCurrent(committed, route, last)
+		if (!limits) return null;
+		if (!limits.CoversSampleSkew(first.m_iPositionSampleSkewMs, last.m_iPositionSampleSkewMs))
+		{
+			if (RICON_RadioDev.Enabled())
+				PrintFormat("[RICON_DEV] VOICE rfTimingRejected link=%1 firstSkew=%2 lastSkew=%3 limit=%4",
+					last.m_iLinkId, first.m_iPositionSampleSkewMs, last.m_iPositionSampleSkewMs, limits.m_iMaxSampleTimeErrorMs);
+			return null;
+		}
+		if (!first.SamePoint(previous) || !last.SamePoint(current) || !GameRfPointCurrent(committed, route, last)
 			|| limits.m_fFrequencyMHz != last.m_fFrequencyMHz) return null;
 		return limits;
 	}
 
 	protected string BuildGameOpenRadioRfTick(RICON_GameOpenRadioRfProfile profile, RICON_OpenRadioListenerRoster roster,
 		array<ref RICON_GameRadioOpenSlot> slots, array<ref RICON_GameRadioPttEmission> emissions,
-		int networkId, int channelId, int sampleMs, out RICON_TemporalProducerTick tick)
+		int networkId, int channelId, int sampleMs, out RICON_TemporalProducerTick tick, out int positionSampleSkewMs)
 	{
 		tick = null;
+		positionSampleSkewMs = -1;
 		if (sampleMs < profile.m_Los.m_iValidFromMs || sampleMs >= profile.m_Los.m_iValidUntilMs) return "OUTSIDE_PROFILE";
 		int revision = roster.GetRevision();
 		array<ref RICON_OpenRadioPairListener> listeners = {};
@@ -1367,8 +1978,18 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		scope.m_Context.m_sNoiseEnvironmentId = "none";
 		scope.m_Context.m_sIntelligibilityModelId = "linear_test";
 		RICON_PairServiceInput input;
+		ref RICON_GameControllerLifecycle bridge = m_InventoryBridge;
+		ref RICON_LifecycleStateMachine lifecycle = m_InventoryLifecycle;
+		int positionStartMs = -1;
+		if (bridge) positionStartMs = bridge.ReadWireAuthorityTime(lifecycle);
 		string projected = RICON_OpenRadioPairProjector.BuildFromGameEmissions(m_InventoryLifecycle, emissions,
-			m_InventoryReceivers, GetGame().GetWorld(), scope, endpoints, listeners, sampleMs, input);
+			m_InventoryReceivers, GetGame().GetWorld(), scope, endpoints, listeners, sampleMs, input, bridge);
+		if (bridge && bridge == m_InventoryBridge && lifecycle == m_InventoryLifecycle)
+		{
+			int positionEndMs = bridge.ReadWireAuthorityTime(lifecycle);
+			if (positionStartMs >= sampleMs && positionEndMs >= positionStartMs)
+				positionSampleSkewMs = positionEndMs - sampleMs;
+		}
 		if (projected != "OK") return projected;
 		if (!BuildGmRxEnvironments(input)) return "INVALID_GM_RX_ENVIRONMENT";
 		input.m_bExcludeOwnReceivers = m_bInventoryMixedEquipment;
@@ -1383,13 +2004,33 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 	}
 
 	protected RICON_RadioRfProfile ReadGameEndpointProfile(RICON_GameOpenRadioRfProfile channel, BaseRadioComponent radio,
-		int deviceId, int index)
+		int deviceId, int index, int observedTuneKHz = 0)
 	{
 		ref RICON_RadioRfProfile profile = RICON_OpenRadioPairProjector.CopyProfile(channel.m_Radio);
 		profile.m_iDeviceId = deviceId;
 		profile.m_iTransceiverIndex = index;
+		if (observedTuneKHz > 0)
+		{
+			profile.m_iExpectedTuningValue = observedTuneKHz;
+			profile.m_fFrequencyMHz = observedTuneKHz * 0.001;
+		}
 		if (m_bInventoryMixedEquipment && !RICON_GameRadioEquipment.ApplyHardware(RICON_GameRadioEquipment.ReadType(radio), profile, RICON_GameRadioEquipment.ReadOverride(radio, m_MixedRadioHardware))) return null;
+		if (radio && radio.GetOwner() && !RICON_GameRadioEquipment.ApplyMountedRadioProfile(radio, index, profile)) return null;
 		return profile;
+	}
+
+	RICON_GameRadioHardwareSettings ReadObservedPacketHardware(BaseRadioComponent radio)
+	{
+		return RICON_GameRadioEquipment.ReadOverride(radio, m_MixedRadioHardware);
+	}
+
+	//! Точка входа для авторитетного сценария после появления конкретной станции в мире.
+	RICON_PortableModuleOptions ReadPortableModuleOptions(BaseRadioComponent radio)
+	{
+		if (!IsAuthority() || !radio || !GetOwner() || !radio.GetOwner() || radio.GetOwner().GetWorld() != GetOwner().GetWorld()) return null;
+		RICON_GameRadioHardwareSettings hardware = RICON_GameRadioEquipment.ReadOverride(radio, m_MixedRadioHardware);
+		if (hardware) return hardware.m_PortableModules;
+		return null;
 	}
 
 	static RICON_GameRadioManagerComponent FindGmManager()
@@ -1419,9 +2060,14 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		return true;
 	}
 
-	protected bool BuildGmRxEnvironments(RICON_PairServiceInput input)
+	protected bool BuildGmRxEnvironments(RICON_PairServiceInput input, RICON_LinkEvaluator overrideEvaluator = null)
 	{
-		if (m_GmJammers.IsEmpty()) return true;
+		array<ref RICON_RfNoiseEmitter> liveJamEmitters = {};
+		BaseWorld jamWorld;
+		if (GetGame()) jamWorld = GetGame().GetWorld();
+		if (jamWorld) RICON_JammerComponent.CollectLiveEmissions(jamWorld, input.m_iNowMs, liveJamEmitters);
+
+		if (m_GmJammers.IsEmpty() && liveJamEmitters.IsEmpty() && !m_bGmCleanSamplePending) return true;
 		array<IEntity> active = {};
 		for (int i = m_GmJammers.Count() - 1; i >= 0; i--)
 		{
@@ -1431,11 +2077,12 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			else if (m_GmJammers.GetElement(i).m_bEnabled)
 				active.Insert(source);
 		}
-		if (active.IsEmpty()) return true;
+		if (active.IsEmpty() && liveJamEmitters.IsEmpty() && !m_bGmCleanSamplePending) return true;
 		RICON_RxEnvironmentLimits limits = new RICON_RxEnvironmentLimits();
 		limits.m_iMaxEmitters = 4096;
-		limits.m_iMaxBandsPerEmitter = 1;
-		RICON_LinkEvaluator evaluator = GetBandEvaluator(input.m_Context.m_sBandId);
+		limits.m_iMaxBandsPerEmitter = 16;
+		RICON_LinkEvaluator evaluator = overrideEvaluator;
+		if (!evaluator) evaluator = GetBandEvaluator(input.m_Context.m_sBandId);
 		bool hasInterference;
 		foreach (RICON_PairEndpoint rx : input.m_aEndpoints)
 		{
@@ -1453,26 +2100,26 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 				RICON_GmJammerRole role = m_GmJammers.Get(entity);
 				vector origin = entity.GetOrigin();
 				if (role.m_fRadiusM > 0 && vector.Distance(origin, rx.m_Observation.m_vAntennaPos) > role.m_fRadiusM) continue;
-				sample.m_aEmitters.Insert(role.ReadEmission(origin));
+				sample.m_aEmitters.Insert(role.ReadEmission(origin, input.m_iNowMs));
+			}
+			foreach (RICON_RfNoiseEmitter liveEm : liveJamEmitters)
+			{
+				if (liveEm) sample.m_aEmitters.Insert(liveEm);
 			}
 			RICON_RxEnvironment environment = RICON_RxEnvironmentService.Evaluate(sample, evaluator);
 			if (!environment.m_bValid) return false;
-			if (environment.m_bHasInterference)
+			if (environment.m_bHasInterference) hasInterference = true;
+			foreach (RICON_PairListener listener : input.m_aListeners)
 			{
-				hasInterference = true;
-				// Preserve the existing PCM proof for clean receivers. Noise-aware wire coverage is a separate gate.
-				foreach (RICON_PairListener listener : input.m_aListeners)
-				{
-					if (listener.m_iDeviceId != environment.m_iRxDeviceId || listener.m_iTransceiverIndex != environment.m_iRxTransceiverIndex) continue;
-					environment.m_iRxGeneration = listener.m_iRxGeneration;
-					environment.m_sTimebaseId = "game-open-rf";
-					break;
-				}
+				if (listener.m_iDeviceId != environment.m_iRxDeviceId || listener.m_iTransceiverIndex != environment.m_iRxTransceiverIndex) continue;
+				environment.m_iRxGeneration = listener.m_iRxGeneration;
+				environment.m_sTimebaseId = "game-open-rf";
+				break;
 			}
 			input.m_aRxEnvironments.Insert(environment);
 		}
-		if (!hasInterference) input.m_aRxEnvironments.Clear();
-		input.m_bUseRxEnvironments = hasInterference;
+		input.m_bUseRxEnvironments = hasInterference || m_bGmCleanSamplePending;
+		if (!input.m_bUseRxEnvironments) input.m_aRxEnvironments.Clear();
 		input.m_bPublishCleanRxEnvironments = false;
 		return true;
 	}
@@ -1569,7 +2216,57 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 	}
 
 	//! Authored scenario opt-in, also readable on clients before the server backend is ready.
+	override void OnPlayerRegistered(int playerId)
+	{
+		super.OnPlayerRegistered(playerId);
+		if (!IsAuthority() || !m_bManageInGameVoice || !RICON_StartupStatusProtocol.InGameVoiceRequested()) return;
+		SCR_PlayerController controller = m_mRegisteredControllers.Get(playerId);
+		if (controller) controller.RICON_EnableServerVoiceExperiment();
+	}
+
 	bool IsGameRadioInputConfigured() { return m_iInventoryNetworkId > 0; }
+
+	//! A menu action can change only the authenticated owner's current physical slot.
+	void SetOwnedGameRadioMute(SCR_PlayerController sender, RplId actorId, RplId radioId, int index, bool muted)
+	{
+		ref RICON_GameRadioPttNativeSource source = m_InventoryPttSource;
+		ref RICON_MediaReceiverAuthority receivers = m_InventoryReceivers;
+		if (!IsAuthority() || !m_bManageInGameVoice || !RICON_StartupStatusProtocol.InGameVoiceRequested()
+			|| !sender || !source || !receivers || !actorId.IsValid() || !radioId.IsValid() || index < 0) return;
+		IEntity actor = sender.GetControlledEntity();
+		RplComponent actorRpl;
+		if (actor) actorRpl = RplComponent.Cast(actor.FindComponent(RplComponent));
+		if (!actorRpl || actorRpl.Id() != actorId || Replication.FindItem(actorId) != actorRpl) return;
+		ref RICON_GameRadioPttNativeCaller caller = new RICON_GameRadioPttNativeCaller(sender);
+		ref RICON_GameRadioPttContext context = source.ReadContext(caller);
+		int device, network, channel, generation;
+		if (!context || !source.ResolveControl(caller, context, new RICON_GameRadioPttNativeSelector(radioId), index,
+			device, network, channel, generation)) return;
+		RplComponent replication = RplComponent.Cast(Replication.FindItem(radioId));
+		IEntity item;
+		if (replication) item = replication.GetEntity();
+		BaseRadioComponent radio = RICON_GameRadioEquipment.ReadNativeRadio(item);
+		if (!radio || index >= radio.TransceiversCount() || !receivers.MatchesRadio(device, index, generation, radio)) return;
+		BaseTransceiver slot = radio.GetTransceiver(index);
+		int nowMs = source.ReadNowMs();
+		if (!RadioTransceiver.Cast(slot) || slot.IsMuted() == muted || source != m_InventoryPttSource
+			|| receivers != m_InventoryReceivers || actor != sender.GetControlledEntity() || !receivers.Invalidate(device, index, generation, nowMs)) return;
+		slot.SetMuteState(muted);
+		if (RICON_RadioDev.Enabled())
+			PrintFormat("[RICON_DEV] VOICE ownerMute player=%1 device=%2 slot=%3 muted=%4", context.m_iPlayerId, device, index, slot.IsMuted());
+	}
+
+	void ObserveEditorVoiceMove(IEntity carrier, bool changedByUser)
+	{
+		if (!IsAuthority() || !m_bManageInGameVoice || !RICON_StartupStatusProtocol.InGameVoiceRequested() || !m_Inventory) return;
+		int cut = m_Inventory.ObserveCarrierGeometryCut(carrier);
+		if (cut > 0 && RICON_RadioDev.Enabled())
+		{
+			string origin = "scriptMove";
+			if (changedByUser) origin = "editorMove";
+			PrintFormat("[RICON_DEV] VOICE %1 slots=%2", origin, cut);
+		}
+	}
 	bool IsGameMixedEquipmentConfigured() { return m_bInventoryMixedEquipment && IsGameRadioInputConfigured(); }
 
 	int GetInventoryPolicyRevision()
@@ -1796,6 +2493,11 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		if (m_bInventoryStopping) return;
 		m_bInventoryStopping = true;
 		UpdateStockJammerMutes(null);
+		m_CompositeJammerEvaluator = null;
+		m_CompositeEvaluatorWorld = null;
+		m_sCompositeEvaluatorBand = "";
+		if (m_CompositePathCache) m_CompositePathCache.Clear();
+		CloseGameVoiceRoutes();
 		m_GameOpenRadioPcmOwner = null;
 		m_iGameOpenRadioPcmMaxAgeMs = 0;
 		if (m_GameRelayInputPcmSeries) m_GameRelayInputPcmSeries.Close();
@@ -1805,6 +2507,7 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		m_GameRelayInputRfPoint = null;
 		if (m_bObservingGameRelayRf) m_bGameRelayRfCancelled = true;
 		m_GameRfCommit = null; m_PreviousGameRfPoints = null; m_CurrentGameRfPoints = null; m_iGameRfAttempt = 0;
+		m_bGmCleanSamplePending = false;
 		if (m_GameRfRoster) m_GameRfRoster.Close();
 		m_GameRfRoster = null; m_GameRfProfile = null; m_iLastGameRfSampleMs = -1;
 		if (GetGame())
@@ -1834,12 +2537,14 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 
 	protected void PollStockJamming(RICON_GameRadioInventory inventory, int epoch, string status)
 	{
-		if (m_GmJammers.IsEmpty() && m_StockJammerMutes.IsEmpty()) return;
+		bool hasLiveJammer = RICON_JammerComponent.HasAnyActiveJammer();
+		bool hasRack = RICON_RadioRackComponent.HasManagedRadios();
+		if (m_GmJammers.IsEmpty() && m_StockJammerMutes.IsEmpty() && !hasLiveJammer && !m_bEnforceTerrainShadowMute && !hasRack) return;
 		map<BaseTransceiver, ref RICON_StockJammerSlot> requested = new map<BaseTransceiver, ref RICON_StockJammerSlot>();
-		if (RplSession.Mode() == RplMode.Dedicated && m_GameRfProfile && m_bInventoryMixedEquipment
+		if (IsAuthority() && m_GameRfProfile && m_bInventoryMixedEquipment
 			&& !RICON_StartupStatusProtocol.InGameVoiceRequested() && status == "OK" && CurrentInventory(inventory, epoch))
 		{
-			bool active;
+			bool active = hasLiveJammer || m_bEnforceTerrainShadowMute || hasRack;
 			foreach (IEntity entity, RICON_GmJammerRole role : m_GmJammers)
 			{
 				if (!role.m_bEnabled) continue;
@@ -1849,6 +2554,64 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 			if (active && !BuildStockJammerMutes(inventory, epoch, requested)) requested.Clear();
 		}
 		UpdateStockJammerMutes(requested);
+	}
+
+	void SetUseCompositeWorldPropagation(bool enabled) { m_bUseCompositeWorldPropagation = enabled; }
+	bool UsesCompositeWorldPropagation() { return m_bUseCompositeWorldPropagation; }
+
+	RICON_LinkEvaluator GetLiveWorldEvaluator(out string modelId)
+	{
+		BaseWorld activeWorld;
+		if (GetGame()) activeWorld = GetGame().GetWorld();
+		string bandId = "band_uhf";
+		if (m_GameRfProfile && !m_GameRfProfile.m_sBandId.IsEmpty()) bandId = m_GameRfProfile.m_sBandId;
+		return ResolveStockJammerEvaluator(activeWorld, bandId, modelId);
+	}
+
+	string GetLiveWorldBandId()
+	{
+		if (!m_sCompositeEvaluatorBand.IsEmpty()) return m_sCompositeEvaluatorBand;
+		if (m_GameRfProfile && !m_GameRfProfile.m_sBandId.IsEmpty()) return m_GameRfProfile.m_sBandId;
+		return "band_uhf";
+	}
+
+	RICON_CompositePropagationModel GetLiveCompositeModel()
+	{
+		return m_CompositeWorldModel;
+	}
+
+	protected RICON_LinkEvaluator ResolveStockJammerEvaluator(BaseWorld world, string bandId, out string modelId)
+	{
+		if (!m_bUseCompositeWorldPropagation || !world)
+		{
+			modelId = RICON_FreeSpaceModel.MODEL_ID;
+			return GetBandEvaluator(bandId);
+		}
+		int nowMs = System.GetTickCount();
+		if (!m_CompositeJammerEvaluator || !m_CompositeMultiBand || m_CompositeEvaluatorWorld != world || m_sCompositeEvaluatorBand != bandId)
+		{
+			if (!m_CompositePathCache) m_CompositePathCache = new RICON_PropagationPathCache();
+			RICON_TerrainDiffractionConfig terrainCfg = RICON_CompositePropagationModel.CreateDefaultTerrainConfig();
+			RICON_WorldProfileProvider terrainProvider = new RICON_WorldProfileProvider(new RICON_BaseWorldHeightSource(world));
+			RICON_BaseWorldObstacleRayTraceSource raySource = new RICON_BaseWorldObstacleRayTraceSource(world);
+			m_CompositeWorldModel = new RICON_CompositePropagationModel(
+				terrainCfg, terrainProvider, raySource, null, m_CompositePathCache);
+			RICON_WeatherSnapshot snap = RICON_WeatherSnapshot.ReadFromWorld(world, Vector(0, 0, 0));
+			m_CompositeMultiBand = new RICON_MultiBandPropagationModel(
+				new RICON_HfIonosphereModel(snap.m_bIsNight), m_CompositeWorldModel, snap);
+			m_CompositeJammerEvaluator = new RICON_WirelessLinkEvaluator(
+				bandId, m_CompositeMultiBand, new RICON_NoiseModel(), new RICON_LinearTestIntelligibility(-15, 15, 0.8, 0.5));
+			m_CompositeEvaluatorWorld = world;
+			m_sCompositeEvaluatorBand = bandId;
+			m_iLastWeatherSyncMs = nowMs;
+		}
+		else if (m_iLastWeatherSyncMs < 0 || nowMs < m_iLastWeatherSyncMs || (nowMs - m_iLastWeatherSyncMs) >= 5000)
+		{
+			m_CompositeMultiBand.SetWeather(RICON_WeatherSnapshot.ReadFromWorld(world, Vector(0, 0, 0)));
+			m_iLastWeatherSyncMs = nowMs;
+		}
+		modelId = RICON_MultiBandPropagationModel.MODEL_ID;
+		return m_CompositeJammerEvaluator;
 	}
 
 	protected bool BuildStockJammerMutes(RICON_GameRadioInventory inventory, int epoch,
@@ -1861,10 +2624,13 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 		input.m_iSessionEpoch = epoch;
 		input.m_Context = new RICON_RadioQueryContext();
 		input.m_Context.m_sBandId = m_GameRfProfile.m_sBandId;
-		input.m_Context.m_sModelId = "free_space";
+		string resolvedModelId;
+		BaseWorld activeWorld;
+		if (GetGame()) activeWorld = GetGame().GetWorld();
+		RICON_LinkEvaluator evaluator = ResolveStockJammerEvaluator(activeWorld, input.m_Context.m_sBandId, resolvedModelId);
+		input.m_Context.m_sModelId = resolvedModelId;
 		input.m_Context.m_sNoiseEnvironmentId = "none";
 		input.m_Context.m_sIntelligibilityModelId = "linear_test";
-		RICON_LinkEvaluator evaluator = GetBandEvaluator(input.m_Context.m_sBandId);
 		array<ref RICON_StockJammerSlot> slots = {};
 		foreach (RICON_StockJammerRadio inventoried : radios)
 		{
@@ -1877,29 +2643,41 @@ class RICON_GameRadioManagerComponent : RICON_CommsManagerComponent
 				if (!slot || slot.GetFrequency() <= 0) continue;
 				RICON_PairEndpoint endpoint = new RICON_PairEndpoint();
 				if (!RICON_BaseRadioObservationReader.TryRead(radio, device, index, position, endpoint.m_Observation)) return false;
-				endpoint.m_Profile = ReadGameEndpointProfile(m_GameRfProfile, radio, device, index);
-				if (!endpoint.m_Profile) return false;
-				endpoint.m_Profile.m_iExpectedTuningValue = endpoint.m_Observation.m_iTuningValue;
-				endpoint.m_Profile.m_fFrequencyMHz = endpoint.m_Observation.m_iTuningValue * 0.001;
 				RICON_StockJammerSlot candidate = new RICON_StockJammerSlot();
 				candidate.m_iPlayerId = inventoried.m_iPlayerId;
 				candidate.m_Radio = radio;
 				candidate.m_Slot = slot;
 				candidate.m_Endpoint = endpoint;
+				if (!RICON_RadioRackComponent.NativeSlotAvailable(radio, index, m_GameRfProfile.m_Radio.m_fRxBandwidthHz))
+				{
+					requested.Set(slot, candidate);
+					continue;
+				}
+				endpoint.m_Profile = ReadGameEndpointProfile(m_GameRfProfile, radio, device, index, endpoint.m_Observation.m_iTuningValue);
+				if (!endpoint.m_Profile) return false;
 				slots.Insert(candidate);
 				input.m_aEndpoints.Insert(endpoint);
 			}
 		}
-		if (!evaluator || !BuildGmRxEnvironments(input)) return false;
-		if (!input.m_bUseRxEnvironments) return true;
-		if (input.m_aRxEnvironments.Count() != slots.Count()) return false;
+		if (!evaluator || !BuildGmRxEnvironments(input, evaluator)) return false;
+		bool hasInterf = input.m_bUseRxEnvironments && input.m_aRxEnvironments.Count() == slots.Count();
+		if (!hasInterf && (!m_bEnforceTerrainShadowMute || slots.Count() < 2)) return true;
 		int budget = m_GameRfProfile.m_Limits.m_iMaxPairs;
 		for (int i = 0; i < slots.Count(); i++)
 		{
-			RICON_RxEnvironment environment = input.m_aRxEnvironments[i];
-			if (!environment.m_bHasInterference) continue;
 			RICON_StockJammerSlot rx = slots[i];
-			if (rx.DominatedBy(environment, input.m_Context, evaluator, slots, budget))
+			if (hasInterf)
+			{
+				RICON_RxEnvironment environment = input.m_aRxEnvironments[i];
+				if (environment.m_bHasInterference)
+				{
+					if (rx.DominatedBy(environment, input.m_Context, evaluator, slots, budget))
+						requested.Insert(rx.m_Slot, rx);
+					if (budget < 0) return false;
+					continue;
+				}
+			}
+			if (m_bEnforceTerrainShadowMute && slots.Count() >= 2 && rx.BlockedByTerrainShadow(input.m_Context, evaluator, slots, budget))
 				requested.Insert(rx.m_Slot, rx);
 			if (budget < 0) return false;
 		}

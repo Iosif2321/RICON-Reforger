@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "exit": 1,
+  "stoppedAfterWorldMarker": true,
+  "scriptErrors": [],
+  "result": [
+    "21:44:22.215 SCRIPT       : [RICON_WIRED_NETWORK_WORLD] check=55 ok=1 label=restored_radio_routes_deliver_new_exact_payloads_only",
+    "21:44:22.216 SCRIPT       : [RICON_WIRED_NETWORK_WORLD] checks=55 failures=0",
+    "21:44:22.216 SCRIPT       : [RICON_WIRED_NETWORK_WORLD] done: PASS"
+  ]
+}

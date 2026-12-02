@@ -70,6 +70,13 @@ class RICON_PhysicalTraceWitness
     int m_iNodeIndex = -1;
     vector m_vNormal;
     string m_sMaterial;
+    // Детализация преграды, баллистических свойств материала и типа объекта (для Ф-02)
+    string m_sClassName;
+    string m_sPrefabName;
+    bool m_bHasBallisticInfo;
+    float m_fBallisticDensity;
+    float m_fBallisticThicknessM;
+    bool m_bIsWaterSurface;
 }
 
 //! Injected, read-only trusted source seam. These return values are not wire authority receipts.
@@ -288,6 +295,12 @@ class RICON_PhysicalObservationSampler
         copy.m_iNodeIndex = trace.m_iNodeIndex;
         copy.m_vNormal = trace.m_vNormal;
         copy.m_sMaterial = trace.m_sMaterial;
+        copy.m_sClassName = trace.m_sClassName;
+        copy.m_sPrefabName = trace.m_sPrefabName;
+        copy.m_bHasBallisticInfo = trace.m_bHasBallisticInfo;
+        copy.m_fBallisticDensity = trace.m_fBallisticDensity;
+        copy.m_fBallisticThicknessM = trace.m_fBallisticThicknessM;
+        copy.m_bIsWaterSurface = trace.m_bIsWaterSurface;
         return copy;
     }
 

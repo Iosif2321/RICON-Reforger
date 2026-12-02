@@ -11,8 +11,10 @@ modded class SCR_PlayerController
 	protected ref array<int> m_RICON_CancelRequests = {};
 	protected ref ScriptInvoker m_RICON_RadioCancelReplies = new ScriptInvoker();
 	protected ref RICON_GameRadioRenewRequest m_RICON_RadioRenewPending;
+	protected ref RICON_GameRadioRenewRequest m_RICON_RadioRenewEarlier;
 	protected ref ScriptInvoker m_RICON_RadioRenewReplies = new ScriptInvoker();
 	protected int m_iRICON_RadioRenewSentAt = -1;
+	protected int m_iRICON_RadioRenewEarlierSentAt = -1;
 	protected ref RICON_GameRadioPttContext m_RICON_Ts3GameContext;
 	protected int m_iRICON_Ts3ContextLast, m_iRICON_Ts3ContextReady, m_iRICON_Ts3ContextSentAt = -1;
 	protected static const int RICON_TS3_CONTEXT_AGE_MS = 5000;
@@ -286,6 +288,17 @@ modded class SCR_PlayerController
 		m_iRICON_CancelHold = 0; m_iRICON_CancelSeq = 0; m_iRICON_CancelTarget = 0;
 	}
 
+	bool RICON_ResetRadioCancelReplyWindow(int holdToken, int requestSeq, int cancelStartSeq, RICON_GameRadioPttContext context)
+	{
+		if (!RICON_RefreshRadioPttClient() || !context || !m_RICON_RadioPttContext || !m_RICON_RadioPttContext.Same(context)) return false;
+		if (!m_RICON_RadioCancelContext) return true;
+		if (!m_RICON_RadioCancelContext.Same(context) || holdToken != m_iRICON_CancelHold
+			|| requestSeq != m_iRICON_CancelSeq || cancelStartSeq != m_iRICON_CancelTarget) return false;
+		// Keep the cancel barrier pending while dropping expired wire request IDs.
+		m_RICON_CancelRequests.Clear();
+		return true;
+	}
+
 	bool RICON_RequestRadioCancel(int requestId, int holdToken, int requestSeq, int cancelStartSeq, RICON_GameRadioPttContext expected)
 	{
 		RICON_ReleaseRadioPttHold(holdToken);
@@ -316,6 +329,8 @@ modded class SCR_PlayerController
 	{
 		m_RICON_RadioRenewPending = null;
 		m_iRICON_RadioRenewSentAt = -1;
+		m_RICON_RadioRenewEarlier = null;
+		m_iRICON_RadioRenewEarlierSentAt = -1;
 	}
 
 	bool RICON_RequestRadioRenew(int requestId, int holdToken, int leaseId, int requestSeq, RICON_GameRadioPttContext expected)
@@ -330,6 +345,15 @@ modded class SCR_PlayerController
 		array<int> fields = RICON_GameRadioRenewWire.EncodeRequest(request);
 		int sentAt = System.GetTickCount();
 		if (!fields || sentAt < 0) return false;
+		m_RICON_RadioRenewEarlier = null;
+		m_iRICON_RadioRenewEarlierSentAt = -1;
+		if (m_RICON_RadioRenewPending && m_RICON_RadioRenewPending.m_iRequestSeq == requestSeq
+			&& m_RICON_RadioRenewPending.m_iHoldToken == holdToken && m_RICON_RadioRenewPending.m_iLeaseId == leaseId
+			&& m_RICON_RadioRenewPending.m_Expected.Same(expected))
+		{
+			m_RICON_RadioRenewEarlier = m_RICON_RadioRenewPending;
+			m_iRICON_RadioRenewEarlierSentAt = m_iRICON_RadioRenewSentAt;
+		}
 		m_iRICON_RadioLastRequest = requestId;
 		m_RICON_RadioRenewPending = request; m_iRICON_RadioRenewSentAt = sentAt;
 		Rpc(RpcAsk_RICON_RadioRenew, request.m_Expected.m_sDomain, fields);
@@ -364,6 +388,33 @@ modded class SCR_PlayerController
 	}
 
 	ScriptInvoker RICON_GetRadioPttReplyInvoker() { return m_RICON_RadioPttReplies; }
+
+	void RICON_ReportGameRadioMute(BaseTransceiver slot)
+	{
+		if (!RICON_IsLocalRadioPttOwner() || !RICON_StartupStatusProtocol.InGameVoiceEffective() || !slot) return;
+		BaseRadioComponent radio = slot.GetRadio();
+		IEntity item;
+		if (radio) item = radio.GetOwner();
+		IEntity actor = GetControlledEntity();
+		if (!actor || !item) return;
+		RplComponent actorRpl = RplComponent.Cast(actor.FindComponent(RplComponent));
+		RplComponent itemRpl = RplComponent.Cast(item.FindComponent(RplComponent));
+		if (!actorRpl || !itemRpl || !actorRpl.Id().IsValid() || !itemRpl.Id().IsValid()) return;
+		for (int index = 0; index < radio.TransceiversCount(); index++)
+		{
+			if (radio.GetTransceiver(index) != slot) continue;
+			Rpc(RpcAsk_RICON_GameRadioMute, actorRpl.Id(), itemRpl.Id(), index, slot.IsMuted());
+			return;
+		}
+	}
+
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_RICON_GameRadioMute(RplId actorId, RplId radioId, int index, bool muted)
+	{
+		if (!Replication.IsServer()) return;
+		RICON_GameRadioManagerComponent manager = RICON_GameRadioManagerComponent.Cast(RICON_CommsManagerComponent.GetInstance());
+		if (manager) manager.SetOwnedGameRadioMute(this, actorId, radioId, index, muted);
+	}
 
 	void RICON_AppendDevControl(array<string> lines)
 	{
@@ -528,10 +579,18 @@ modded class SCR_PlayerController
 		RICON_GameRadioPttReply held = RICON_ReadHeldRadioPttStart();
 		if (!held || !m_RICON_RadioRenewPending) return;
 		ref RICON_GameRadioRenewReply reply = RICON_GameRadioRenewWire.DecodeReply(domain, fields);
-		if (!reply || !reply.MatchesRequest(m_RICON_RadioRenewPending) || reply.m_Context.m_iPlayerId != GetPlayerId()) return;
+		if (!reply || reply.m_Context.m_iPlayerId != GetPlayerId()) return;
+		bool earlier = !reply.MatchesRequest(m_RICON_RadioRenewPending);
+		if (earlier && (!reply.m_bAccepted || !reply.MatchesRequest(m_RICON_RadioRenewEarlier))) return;
 		if (!held.m_Context.Same(reply.m_Context) || held.m_iHoldToken != reply.m_iHoldToken || held.m_iLeaseId != reply.m_iLeaseId) return;
 		int sentAt = m_iRICON_RadioRenewSentAt;
-		RICON_ClearRadioRenewPending();
+		if (earlier)
+		{
+			sentAt = m_iRICON_RadioRenewEarlierSentAt;
+			m_RICON_RadioRenewEarlier = null;
+			m_iRICON_RadioRenewEarlierSentAt = -1;
+		}
+		else RICON_ClearRadioRenewPending();
 		int localNow = System.GetTickCount();
 		if (sentAt < 0 || localNow < sentAt) return;
 		if (reply.m_bAccepted && localNow - sentAt >= reply.m_iDeadlineMs - reply.m_iServerNowMs) return;

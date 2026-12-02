@@ -424,6 +424,21 @@ class RICON_TemporalPublicationService : RICON_LinkPublicationService
             modelSub = query.m_iSubUs;
             bool rebind = old && (!old.m_Snapshot.m_Binding.Same(next.m_Snapshot.m_Binding)
                 || old.m_iReceiverEntityId != next.m_iReceiverEntityId || pending.Contains(old.m_Snapshot.m_iLinkId));
+            if (old && !rebind && old.m_RxEnvironment && !next.m_RxEnvironment)
+            {
+                RICON_TemporalRxEnvironment clean = item.m_Pair.m_CleanRxEnvironment;
+                if (!next.m_bHasRfPowers || !clean || clean.m_iRevision <= old.m_RxEnvironment.m_iRevision
+                    || clean.m_iFromMs != nowMs || nowMs == int.MAX || !clean.Covers(nowMs, nowMs + 1)
+                    || clean.m_fNoisePlusInterferenceDbm != next.m_fNoiseDbm
+                    || !clean.IsValidFor(tick.m_PairInput.m_iSessionEpoch, item.m_iRxDeviceId, item.m_iRxTransceiverIndex,
+                        tick.m_sTimebaseId, next.m_fNoiseDbm, old.m_RxEnvironment.m_iRxGeneration))
+                {
+                    plan.m_sCode = "UNQUALIFIED_RX_ENVIRONMENT";
+                    return plan;
+                }
+                // A measured clean receiver starts new RF history without changing neighbouring links.
+                rebind = true;
+            }
             if (rebind)
             {
                 AddEnd(plan, key, old, pending);
@@ -437,9 +452,9 @@ class RICON_TemporalPublicationService : RICON_LinkPublicationService
             {
                 RICON_TemporalRxEnvironment priorEnvironment = old.m_RxEnvironment;
                 RICON_TemporalRxEnvironment nextEnvironment = next.m_RxEnvironment;
-                if (priorEnvironment && (!nextEnvironment || (nextEnvironment.m_iRxGeneration == priorEnvironment.m_iRxGeneration
+                if (priorEnvironment && nextEnvironment && nextEnvironment.m_iRxGeneration == priorEnvironment.m_iRxGeneration
                     && (nextEnvironment.m_iRevision < priorEnvironment.m_iRevision
-                        || (nextEnvironment.m_iRevision == priorEnvironment.m_iRevision && !nextEnvironment.Same(priorEnvironment))))))
+                        || (nextEnvironment.m_iRevision == priorEnvironment.m_iRevision && !nextEnvironment.Same(priorEnvironment))))
                 {
                     plan.m_sCode = "UNQUALIFIED_RX_ENVIRONMENT";
                     return plan;

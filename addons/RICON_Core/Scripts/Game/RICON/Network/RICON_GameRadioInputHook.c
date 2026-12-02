@@ -56,6 +56,20 @@ class RICON_GameRadioInputNativeSelection : RICON_GameRadioInputSelection
 	}
 }
 
+modded class SCR_VONEntryRadio
+{
+	override bool ToggleMuteEntry()
+	{
+		BaseTransceiver slot = GetTransceiver();
+		bool wasMuted = slot && slot.IsMuted();
+		bool result = super.ToggleMuteEntry();
+		if (!GetGame() || !slot || GetTransceiver() != slot || slot.IsMuted() == wasMuted) return result;
+		SCR_PlayerController controller = SCR_PlayerController.Cast(GetGame().GetPlayerController());
+		if (controller) controller.RICON_ReportGameRadioMute(slot);
+		return result;
+	}
+}
+
 class RICON_GameRadioInputNativeSource : RICON_GameRadioInputSource
 {
 	protected SCR_VONController m_Hook;
@@ -145,6 +159,7 @@ class RICON_GameRadioInputNativeSource : RICON_GameRadioInputSource
 			0, RplId.Invalid(), -1, leaseId, requestSeq);
 	}
 	override bool SupportsRenewalV3() { return true; }
+	override bool SupportsTimeoutRecovery() { return RICON_StartupStatusProtocol.InGameVoiceEffective(); }
 	override bool RequestRenew(int requestId, int holdToken, int leaseId, int requestSeq, RICON_GameRadioPttContext expected)
 	{
 		if (!IsCurrent() || !ContextCurrent(expected)) return false;
@@ -155,6 +170,10 @@ class RICON_GameRadioInputNativeSource : RICON_GameRadioInputSource
 	{
 		if (!ContextCurrent(context)) return false;
 		return m_Controller.RICON_RequestRadioCancel(requestId, holdToken, requestSeq, cancelStartSeq, context);
+	}
+	override bool ResetCancelReplyWindow(int holdToken, int requestSeq, int cancelStartSeq, RICON_GameRadioPttContext context)
+	{
+		return m_Controller && m_Controller.RICON_ResetRadioCancelReplyWindow(holdToken, requestSeq, cancelStartSeq, context);
 	}
 	override void Release(int holdToken)
 	{
@@ -181,6 +200,7 @@ modded class SCR_VONController
 
 	bool RICON_InputConfigured()
 	{
+		if (!RICON_StartupStatusProtocol.InGameVoiceEffective() && !RICON_TS3GameBridge.VoiceInputRequested()) return false;
 		if (!GetGame()) return m_bRICON_InputConfigured;
 		BaseWorld world = GetGame().GetWorld();
 		IEntity mode = GetGame().GetGameMode();
@@ -222,7 +242,7 @@ modded class SCR_VONController
 		if (manager && manager.IsGameMixedEquipmentConfigured() && controller)
 		{
 			BaseCompartmentSlot seat;
-			BaseRadioComponent mounted = RICON_GameRadioEquipment.ReadDriverRadio(controller.GetControlledEntity(), seat);
+			BaseRadioComponent mounted = RICON_GameRadioEquipment.ReadVehicleCrewRadio(controller.GetControlledEntity(), seat, true);
 			if (mounted)
 			{
 				if (!mounted.IsPowered() || mounted.TransceiversCount() <= 0) return false;
@@ -406,27 +426,41 @@ modded class SCR_VONController
 
 	override protected void ActionVONBroadcast(float value, EActionTrigger reason = EActionTrigger.UP)
 	{
-		bool configured = RICON_InputConfigured();
+		bool exclusiveRadio = RICON_StartupStatusProtocol.InGameVoiceEffective();
 		bool hasOwnHold = m_bRICON_OwnedDown || (m_RICON_Input && m_RICON_Input.OwnsInput());
-		if (!RICON_GameRadioInputOwner.ShouldConsume(configured, hasOwnHold))
+		if (!RICON_GameRadioInputOwner.ShouldConsume(RICON_InputConfigured(), hasOwnHold, exclusiveRadio))
 		{
 			RICON_DetachInputCallbacks(); super.ActionVONBroadcast(value, reason); return;
 		}
-		if (reason != EActionTrigger.UP) m_bRICON_OwnedDown = true;
-		if (reason == EActionTrigger.UP) m_bRICON_OwnedDown = false;
-		if (!RICON_EnsureInput()) return;
-		if (reason == EActionTrigger.UP) m_RICON_Input.Up();
-		else if (reason != EActionTrigger.UP)
+		if (reason == EActionTrigger.UP)
 		{
+			m_bRICON_OwnedDown = false;
+			if (!exclusiveRadio && !RICON_EnsureInput()) return;
+			if (m_RICON_Input) m_RICON_Input.Up();
+		}
+		else
+		{
+			if (exclusiveRadio && m_bRICON_OwnedDown) return;
+			m_bRICON_OwnedDown = true;
+			// Consume an unavailable radio press until release, even if the manager appears mid-hold.
+			if (exclusiveRadio && !RICON_InputReady()) return;
+			if (!RICON_EnsureInput()) return;
 			if (m_RICON_Input.OwnsInput()) m_RICON_Input.Down(null);
 			else m_RICON_Input.Down(RICON_CaptureInputSelection(SCR_PlayerController.Cast(GetOwner())));
 		}
 		RICON_SyncInputPolling();
 	}
+
+	void RICON_StopStockRadioForServerMode()
+	{
+		if (m_bIsActive && (m_eVONType == EVONTransmitType.CHANNEL || m_eVONType == EVONTransmitType.LONG_RANGE))
+			DeactivateVON(m_eVONType);
+	}
+
 	override protected void SetVONBroadcast(bool activate, EVONTransmitType transmitType = EVONTransmitType.CHANNEL)
 	{
 		bool hasOwnHold = m_bRICON_OwnedDown || (m_RICON_Input && m_RICON_Input.OwnsInput());
-		if (RICON_GameRadioInputOwner.ShouldConsume(RICON_InputConfigured(), hasOwnHold))
+		if (RICON_GameRadioInputOwner.ShouldConsume(RICON_InputConfigured(), hasOwnHold, RICON_StartupStatusProtocol.InGameVoiceEffective()))
 		{
 			if (!activate && m_RICON_Input) m_RICON_Input.Up();
 			RICON_SyncInputPolling(); return;

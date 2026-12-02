@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{DF9605F41B855E90}worlds/RICON/RICON_FieldTabletArlandProbe.ent"
+ Configurations {
+  ENTResourceClass PC {}
+  ENTResourceClass HEADLESS : PC {}
+ }
+}

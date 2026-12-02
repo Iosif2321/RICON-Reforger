@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-02",
+  "package": "W07/W10/W13 · RAD-006 / RAD-076",
+  "scope": "Standalone Reforger 1.9.0.42. Native inventory, panel handler, server state and exact receipt. Synthetic scenario satellite service.",
+  "status": "PASS",
+  "baseline": "output/us-ui-20261126/releasecheck/input-sha256.json",
+  "verifiedManifest": "run05/input-sha256.json",
+  "verifiedFiles": 246,
+  "newInputs": 6,
+  "changedInputs": 12,
+  "cases": {
+    "wb": {
+      "checks": 269,
+      "receipt": "run05-wb/receipt.json",
+      "log": "run05-wb/logs/console.log"
+    },
+    "prc163": {
+      "checks": 27,
+      "receipt": "run05-prc163/receipt.json",
+      "log": "run05-prc163/logs/console.log"
+    },
+    "factory": {
+      "checks": 27,
+      "receipt": "run05-factory/receipt.json",
+      "log": "run05-factory/logs/console.log"
+    },
+    "rack": {
+      "checks": 97,
+      "receipt": "run05-rack/receipt.json",
+      "log": "run05-rack/logs/console.log"
+    },
+    "chain": {
+      "checks": 55,
+      "receipt": "run05-chain/receipt.json",
+      "log": "run05-chain/logs/console.log"
+    }
+  },
+  "hostRegression": {
+    "passedGroups": 68,
+    "logTail": "host-regression-tail.txt"
+  },
+  "historicalAttempts": {
+    "run01-wb": "SteamAPI unavailable before platform launch",
+    "run03-prc163": "Remote terminal failed to mount in world with an instance radio override. Final scenario uses an unmodified radio prefab and the test retunes the native transceiver."
+  },
+  "limitations": [
+    "Panel handlers exercised programmatically, physical mouse and keyboard not qualified.",
+    "Single local process. Remote clients, JIP, voice and microphone not tested.",
+    "DTCS and radio stock geometry proxies, logical module attachment, scenario-controlled satellite availability, test data only."
+  ]
+}

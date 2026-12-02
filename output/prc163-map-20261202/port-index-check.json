@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "all components have functional labels, including cables and antennas",
+    "search by cable number and common-language name",
+    "antenna mount resolves the active radio path",
+    "audio controller accepts its own in-ear headset, EUD has independent storage",
+    "charger bays use a shared port, occupied slots independent; power-only offers no data software",
+    "missing specifications do not advertise fictitious add-ons",
+    "new host reuses existing port and nested headset without renderer changes"
+  ],
+  "errors": []
+}

@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{0ED5EA298C294E61}Prefabs/Radios/RICON_PortableEwManpack.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}

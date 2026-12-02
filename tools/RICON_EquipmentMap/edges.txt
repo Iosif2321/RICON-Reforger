@@ -1,0 +1,183 @@
+radio|RF1|port|R/T 1 · группа RF1
+radio|RF2|port|R/T 2 · группа RF2
+radio|ADF|port|Аудио / управление
+radio|DATA|port|Данные / адаптеры
+radio|MSN|port|Посадочное место mission
+radio|PWR|port|Вход питания
+radio|KIT|kit|Принадлежности комплекта
+RF1|ant-long|ref|Выбор rev48|rf1
+RF1|ant-blade|ref|Штатный вариант|rf1
+RF1|ant-sat|ref|Спутниковый вариант|rf1
+RF1|ant-remote|ref|Выносной вариант|rf1
+RF1|ant-car|ref|Бортовой вариант|rf1
+RF2|ant-wear|ref|Выбор rev48|rf2
+RF2|ant-dual|ref|Штатный вариант|rf2
+RF2|ant-ltac|ref|Вариант L-TAC|rf2
+RF2|ant-gps|ref|Навигационная группа рисунка||Физический GPS-интерфейс определяется исполнением; принадлежность к RF2 показана по референсу.
+MSN|empty|ref|Слот пуст в rev48|mission
+MSN|dtcs|game|Терминал данных|mission
+MSN|kiv-335a|doc|Приёмный видеомодуль|mission
+dtcs|peer|game|Адресная доставка в Radio Training||Удалённое сетевое соединение; у второй станции свой DTCS.
+kiv-335a|screen|doc|Выход видео на совместимый экран
+kiv-335a|eud|design|Приложение-получатель||Нужны совместимый формат и программная версия.
+ADF|lapel|doc|Двухканальная тангента|adf
+ADF|c-v60|doc|Кабель персонального пульта|adf
+c-v60|invisio-v60|doc|COM рации / аудио
+c-v60|eud|doc|Ответвление EUD
+lapel|eud|doc|Ответвление данных
+ADF|headset-01|doc|Гарнитура двух трактов|adf
+ADF|headset-02|doc|Гарнитура с линией EUD|adf
+headset-02|eud|doc|Один терминал данных
+ADF|c-dual|doc|Аудио и один отвод данных|adf
+c-dual|audio1|doc|Первое аудиоокончание
+c-dual|audio2|doc|Второе аудиоокончание
+c-dual|out-data|doc|Отдельное окончание данных
+audio1|h250|doc|Совместимая трубка
+audio2|h250|doc|Отдельный экземпляр трубки
+out-data|rkdu|doc|Выносное управление|data-tail
+out-data|eud|doc|Терминал / компьютер|data-tail
+ADF|c-audiop|doc|Два аудио с питанием|adf
+c-audiop|audio1|doc|R/T 1
+c-audiop|audio2|doc|R/T 2
+ADF|c-legacy|doc|Аудиопериферия R/T 1|adf
+c-legacy|audio1|doc|Одно совместимое окончание
+ADF|c-clone|doc|Межстанционная линия|adf
+c-clone|rtwo|doc|Вторая станция
+ADF|c-service|doc|Интерфейс обслуживания|adf
+c-service|cpa|doc|Рабочее место конфигурации
+ADF|earbuds|kit|Аудиопринадлежность по каталогу||Ответное гнездо этого артикула не установлено.
+invisio-v60|invisio-intercom|design|Совместимое рабочее место||Нужна сверка поколения пульта и конкретной линии.
+invisio-intercom|users|doc|5 пользовательских мест
+invisio-intercom|invisio-switch|doc|Межблочное соединение
+invisio-switch|link-station|doc|Расширение переговорной сети
+invisio-intercom|link-station|doc|Беспроводная ветвь
+link-station|link-dongle|doc|Беспроводная линия абонента
+link-dongle|users|doc|Один носимый оператор
+invisio-intercom|rtwo|design|До 4 средств связи||Конкретный кабель прямой стыковки AN/PRC-163 с COM самого Intercom требует сверки.
+DATA|side-adapter|doc|Боковой интерфейс станции
+side-adapter|ethernet-gps|doc|Ethernet и навигация
+side-adapter|ethernet-plug|doc|Ethernet с вилкой RJ45
+side-adapter|ethernet-socket|doc|Ethernet с розеткой RJ45
+ethernet-gps|c-nav|doc|Навигационный кабель
+c-nav|plgr|doc|Совместимый PLGR|nav
+c-nav|dagr|doc|Совместимый DAGR|nav
+ethernet-gps|eth-switch|design|Независимая ветвь Ethernet
+ethernet-plug|eth-switch|design|Один сегмент Ethernet
+ethernet-socket|eth-switch|design|Один сегмент Ethernet
+eth-switch|lan-client|design|Через порт коммутатора
+dagr|next-gps|doc|Обмен картами / данными
+side-adapter|c-dagr|doc|Ветвь навигационного интерфейса
+c-dagr|dagr|doc|Внешний приёмник
+side-adapter|c-kvl|doc|Сервисная периферия
+c-kvl|kvl|doc|Совместимый программатор
+DATA|c-eud|doc|Кабель терминала
+c-eud|eud|doc|Один EUD
+DATA|c-kdu|doc|Линия управления
+c-kdu|rkdu|doc|Один пульт
+DATA|c-usb|doc|USB рабочего места
+c-usb|pda184|doc|Терминал данных
+c-usb|cpa|doc|Комплект CPA
+cpa|eud|kit|Компьютер с приложением
+pda184|eud|kit|Исполнение на компьютере
+DATA|c-fast|doc|Кабель интерфейса данных
+DATA|c-jugg|doc|Комплект терминала Juggernaut
+c-jugg|eud|doc|Терминал в совместимом корпусе
+DATA|star-pan-radio-adapters|doc|Радиоадаптер для хаба
+star-pan-radio-adapters|dtag|doc|Классические исполнения|glen
+star-pan-radio-adapters|ngtag|doc|Исполнение NG|glen
+dtag|star-pan-vi|doc|RADIO на STAR-PAN VI|classic
+dtag|star-pan-light|doc|Радиопозиция Light|classic
+dtag|star-pan-ii|doc|Радиопозиция II|classic
+dtag|star-pan-iv|doc|Радиопозиция IV|classic
+ngtag|star-pan-ng|doc|Станция NG/X
+star-pan-vi|rslot2|doc|Вторая из двух радиопозиций
+rslot2|rtwo|doc|Вторая совместимая станция
+star-pan-vi|peripherals|doc|Четыре периферийных места
+peripherals|dagr|doc|Навигационный прибор через совместимый интерфейс
+star-pan-vi|eud|doc|EUD HOST · один хост|v6-host
+star-pan-vi|mission-manager|design|Вариант внешнего хоста|v6-host|Состав основан на паспортах семейства. Полная совместная сборка требует проверки.
+mission-manager|eud|doc|Выделенная линия EUD
+star-pan-ii|peripherals|doc|Расширяемый PAN
+star-pan-ii|eud|doc|Один EUD HOST
+star-pan-iv|peripherals|doc|Периферийные PAN
+star-pan-iv|eud|doc|Один EUD HOST
+star-pan-light|eud|doc|Хост компактного комплекта
+star-pan-ng|eud|doc|EUD в поддерживаемой роли
+star-pan-ng|peripherals|doc|Периферия NG/X
+PWR|battery7|doc|Штатное исполнение|pwr
+PWR|battery76|doc|Альтернативное исполнение|pwr
+PWR|pai|doc|Адаптер внешнего питания|pwr
+PWR|rpa|doc|Адаптер носимого источника|pwr
+rpa|cwb|doc|Внешний источник
+pai|vehicle-dc|doc|Внешнее питание DC
+pai|battery7|doc|Один допустимый накопитель
+PWR|charger|ref|RF-5853 · состояние рисунка||В референсе показано 68 %. Это ветвь обслуживания; питание рации через зарядник не подтверждается.
+charger|rf5853-201|kit|Одно зарядное место|charge
+charger|rf5853-202|kit|Два зарядных места|charge
+charger|rf5853-206|kit|Шесть зарядных мест|charge
+KIT|vehicle-kit|kit|Бортовая комплектация
+vehicle-kit|cradle|kit|Одна монтажная позиция
+vehicle-kit|rf410|kit|Усилитель с собственным питанием
+vehicle-kit|remote-hmi|kit|Панель оператора
+vehicle-kit|rkdu|kit|Выносная клавиатура
+vehicle-kit|speaker|kit|Громкоговоритель
+vehicle-kit|ant-car|kit|Бортовая антенна
+vehicle-kit|car-mount|kit|Крепёж автомобиля
+vehicle-kit|car-supply|kit|Питание и крепление ложемента
+vehicle-kit|car-rf|kit|Фидеры и переходники
+rf410|fan|doc|Порт охлаждения
+rf410|amp-mount|kit|Амортизированное основание
+cradle|dtcs|limit|Ограничение посадочного места||В штатном положении ложемента на корпусе нет пристыкованного mission module. Выносная комбинация отдельно не подтверждена.
+speaker|c-spkdc|doc|Отдельная линия питания
+c-spkdc|vehicle-dc|doc|Бортовой источник
+speaker|c-spkaudio|doc|Сигнальная сборка
+c-spkaudio|eud|doc|Отвод данных
+rkdu|c-kdulong|kit|Кабель комплекта
+rkdu|kdu-mount|kit|Крепление и ремень
+KIT|c-mc|doc|Кабель системы MC-3000I
+c-mc|mc3000i|doc|Переговорная система
+mc3000i|mc-kd|doc|Пульт с дисплеем
+mc3000i|mc-rd|doc|Пульт двух операторов
+mc-kd|users|doc|Два гарнитурных разъёма
+mc-rd|users|doc|Два гарнитурных разъёма
+KIT|rf5902|kit|Место обслуживания · восемь позиций
+KIT|rf5857|kit|Место обслуживания CWB
+rf5857|cwb|doc|Обслуживание совместимого источника
+KIT|protect|kit|Защита разъёмов
+KIT|carry|kit|Чехлы и переноска
+dtcs|c-tether|doc|Выносной кабель||Меняет размещение того же устройства; не добавляет второй mission-слот.
+RF2|ant-remote|doc|Вынос второго тракта
+ant-remote|ant-blade|design|Переносная антенна на выносе
+ant-remote|ant-long|design|Удлинённая антенна на выносе
+ant-remote|ant-dual|design|Антенна диапазона тракта B
+ant-sat|ant-tripod|kit|Тренога складного комплекта
+ant-sat|ant-bag|kit|Чехол при переноске
+invisio-v60|headset-x5|doc|Гарнитурное гнездо пульта
+eud|memory-card|doc|Слот примера Galaxy S20 TE
+next-gps|nav-pc|doc|Совместимый компьютер
+next-gps|gps-copy|doc|Другой навигатор
+plgr|gps-mount|kit|Крепление в машине
+plgr|vehicle-dc|doc|Внешнее питание
+star-pan-ii|pan-split|doc|Расширитель гнезда PAN
+pan-split|peripherals|doc|Две позиции совместимой периферии
+cradle|cradle-bracket|kit|Монтажная пластина
+mc-kd|intercom-handset|kit|Трубка из ведомости системы
+mc-rd|intercom-handset|kit|Трубка из ведомости системы
+rf5853-201|battery7|doc|Одно зарядное место
+rf5853-202|battery7|doc|Два отдельных зарядных места
+rf5853-206|battery7|doc|Шесть отдельных зарядных мест
+rf5857|usb-load|doc|Подвод USB-питания
+pai|battery76|doc|Совместимый накопитель
+KIT|charger|kit|Выбор исполнения зарядника
+PWR|vehicle-kit|kit|Бортовая конфигурация питания
+star-pan-vi|vehicle-dc|doc|Вспомогательный питающий вход
+star-pan-vi|cwb|design|Питание через совместимое исполнение
+star-pan-iv|mission-manager|design|Вариант управляющего хоста
+star-pan-iv|vehicle-dc|doc|Вспомогательное питание
+star-pan-ii|mission-manager|design|Вариант управляющего хоста
+invisio-v60|eud|design|Компьютер как источник аудио
+invisio-switch|invisio-intercom|doc|Дополнительный экземпляр интеркома
+out-data|c-kdu|doc|Кабель до выносного пульта
+carry|battery7|design|Хранение принадлежностей
+carry|battery76|design|Хранение принадлежностей
+carry|c-tether|design|Укладка кабеля

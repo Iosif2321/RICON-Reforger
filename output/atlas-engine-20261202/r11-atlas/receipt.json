@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "exit": 1,
+  "stoppedAfterWorldMarker": true,
+  "scriptErrors": [],
+  "result": [
+    "21:43:24.708 SCRIPT       : [RICON_MESH_WORLD] check=18 ok=1 label=unidentified_profile_has_no_invented_radio_or_mount",
+    "21:43:24.712 SCRIPT       : [RICON_MESH_WORLD] checks=18 failures=0",
+    "21:43:24.712 SCRIPT       : [RICON_MESH_WORLD] done: PASS"
+  ]
+}

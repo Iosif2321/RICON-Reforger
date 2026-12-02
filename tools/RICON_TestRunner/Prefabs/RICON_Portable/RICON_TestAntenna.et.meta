@@ -1,0 +1,9 @@
+MetaFileClass {
+	Name "{B03E22E4F1BD486A}Prefabs/RICON_Portable/RICON_TestAntenna.et"
+	Configurations {
+		EntityTemplateResourceClass PC {
+		}
+		EntityTemplateResourceClass HEADLESS : PC {
+		}
+	}
+}

@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "exit": 0,
+  "stoppedAfterWorldMarker": false,
+  "scriptErrors": [],
+  "result": [
+    "21:42:54.917  SCRIPT       : [RICON_MESH_PROBE] previous profile=33 language=14 modulation=26 telegraph=29",
+    "21:42:54.917  SCRIPT       : [RICON_MESH_PROBE] checks=269 failures=0 firstFailure=",
+    "21:42:54.918  SCRIPT       : [RICON_MESH_PROBE] done: PASS"
+  ]
+}

@@ -1,3 +1,17 @@
+//! A local output accepts a prepared PCM16/48 kHz prefix with its original expiry and grants.
+class RICON_PreparedPcmOutput
+{
+	int GetEpoch() { return 0; }
+
+	//! An output that keeps the batch must recheck the slot and permits before handing it to the device.
+	string PreparePcm(RICON_PcmBatch batch, array<ref RICON_MediaOutputPermit> permits,
+		RICON_LocalRxSlot slot, int nowMs, out int outputId)
+	{
+		outputId = 0;
+		return "WRONG_OUTPUT";
+	}
+}
+
 //! Одна последовательность прямого излучения. FIR живёт ровно столько, сколько её допуск.
 class RICON_LocalRxDirectTrack
 {
@@ -11,16 +25,18 @@ class RICON_LocalRxDirectTrack
 	protected int m_iPreviousMapping;
 	protected float m_fPreviousPower;
 
-	bool Configure(RICON_MediaWireReceiver receiver, RICON_MediaEgressRoute route, int targetMs, int leadMs)
+	bool Configure(RICON_MediaWireReceiver receiver, RICON_MediaEgressRoute route, int targetMs, int leadMs, bool finiteContinuation = false)
 	{
 		if (m_Receiver || !receiver || receiver.GetWireVersion() != 3 || !route || !route.IsValid()
 			|| route.m_Source.m_sProfileId != RICON_MediaPcmTestProfile.PROFILE_ID) return false;
 		int firstSequence, firstSample;
-		RICON_MediaOutputPermit permit = receiver.ReadUnclaimedPlayout(route, firstSequence, firstSample);
+		RICON_MediaOutputPermit permit = receiver.ReadUnclaimedPlayout(route, firstSequence, firstSample, finiteContinuation);
 		RICON_MediaPlayout playout = new RICON_MediaPlayout();
+		int frameCount = 8;
+		if (!finiteContinuation) frameCount = receiver.DirectPlayoutFrameCount();
 		if (!permit || !playout.Configure(route, firstSequence, firstSample, RICON_MediaPcmTestProfile.FRAME_SAMPLES,
-			RICON_MediaPcmTestProfile.FRAME_DURATION_MS, targetMs, 8, 8, leadMs)
-			|| !receiver.ClaimPlayout(route, playout, permit)) return false;
+			RICON_MediaPcmTestProfile.FRAME_DURATION_MS, targetMs, frameCount, frameCount, leadMs)
+			|| !receiver.ClaimPlayout(route, playout, permit, finiteContinuation, !finiteContinuation)) return false;
 		m_Receiver = receiver;
 		m_Route = route.CloneRoute();
 		m_Permit = permit;
@@ -30,6 +46,11 @@ class RICON_LocalRxDirectTrack
 
 	bool MatchesReceiver(RICON_MediaWireReceiver receiver) { return receiver && m_Receiver == receiver; }
 	bool IsCurrent() { return m_Permit && m_Permit.MatchesRoute(m_Route); }
+
+	void AllowFiniteContinuation()
+	{
+		if (m_Playout && IsCurrent()) m_Playout.AllowFiniteContinuation();
+	}
 
 	string Stage(RICON_LocalRxSlot slot, int nowMs, float referenceDbm)
 	{
@@ -89,7 +110,7 @@ class RICON_LocalRxDirectTrack
 
 	void Close()
 	{
-		// Закрытый playout остаётся закреплённым за старым grant: его нельзя вновь вычитать сырым путём.
+		// Закрытый playout сохраняет границу чтения и блокирует сырой доступ к очереди.
 		if (m_Playout) m_Playout.Close();
 		m_Receiver = null;
 		m_Route = null;
@@ -146,7 +167,8 @@ class RICON_LocalRxSlot
 		return IsOpen() && m_iEpoch == epoch && m_Address.Same(destination);
 	}
 
-	RICON_LocalRxDirectTrack OpenDirect(RICON_MediaWireReceiver receiver, RICON_MediaEgressRoute route, int firstTargetMs, int leadMs)
+	RICON_LocalRxDirectTrack OpenDirect(RICON_MediaWireReceiver receiver, RICON_MediaEgressRoute route, int firstTargetMs, int leadMs,
+		bool finiteContinuation = false)
 	{
 		if (!IsOpen() || m_bPreparing || !route || !route.IsValid() || !Matches(route.m_Source.m_iSessionEpoch, RICON_RelayDestination.FromRoute(route)))
 			return null;
@@ -162,7 +184,7 @@ class RICON_LocalRxSlot
 		}
 		if (m_Direct.Count() >= RICON_SharedRxTestMixer.MAX_INPUTS) return null;
 		RICON_LocalRxDirectTrack track = new RICON_LocalRxDirectTrack();
-		if (!track.Configure(receiver, route, firstTargetMs, leadMs)) return null;
+		if (!track.Configure(receiver, route, firstTargetMs, leadMs, finiteContinuation)) return null;
 		if (!IsOpen()) { track.Close(); return null; }
 		m_Direct.Insert(track);
 		return track;
@@ -307,32 +329,39 @@ class RICON_LocalRxSlot
 		return status;
 	}
 
-	//! Transfers a whole prepared prefix once into the finite WAV owner.
-	string PrepareFiniteWave(RICON_PcmWavePlaybackOwner owner, int firstTargetMs, int firstSampleIndex,
-		int windowCount, int nowMs, out int clipId)
+	//! Transfers a whole prepared prefix once to the selected local output.
+	string PreparePcmPrefix(RICON_PreparedPcmOutput owner, int firstTargetMs, int firstSampleIndex,
+		int windowCount, int nowMs, out int outputId)
 	{
-		clipId = 0;
+		outputId = 0;
 		if (!IsOpen()) return "CLOSED";
 		if (m_bPreparing) return "BUSY";
-		if (m_bExactOutput || !owner || owner.GetEpoch() != m_iEpoch || nowMs < m_iLastOutputNowMs)
+		if (m_bExactOutput || !owner || nowMs < m_iLastOutputNowMs)
 			return "WRONG_OUTPUT";
 
 		ref RICON_LocalRxSlot held = this;
-		ref RICON_PcmWavePlaybackOwner wave = owner;
-		ref RICON_RelayOutputQueue output = m_Output;
+		ref RICON_PreparedPcmOutput sink = owner;
+		ref RICON_RelayOutputQueue queue = m_Output;
 		m_bPreparing = true;
+		int outputEpoch = sink.GetEpoch();
+		if (!IsOpen() || m_Output != queue || outputEpoch != m_iEpoch)
+		{
+			m_bPreparing = false;
+			if (!IsOpen() || m_Output != queue) return "CLOSED";
+			return "WRONG_OUTPUT";
+		}
 		array<ref RICON_MediaOutputPermit> permits;
-		ref RICON_PcmBatch batch = output.TakeFiniteWavePrefix(firstTargetMs, firstSampleIndex, windowCount, nowMs, permits);
+		ref RICON_PcmBatch batch = queue.TakeFiniteWavePrefix(firstTargetMs, firstSampleIndex, windowCount, nowMs, permits);
 		string status = "PREFIX_UNAVAILABLE";
-		if (batch && IsOpen() && m_Output == output)
+		if (batch && IsOpen() && m_Output == queue)
 		{
 			m_bFiniteOutput = true;
 			m_iLastOutputNowMs = nowMs;
-			status = wave.PrepareFiniteRxClip(batch, permits, this, nowMs, clipId);
+			status = sink.PreparePcm(batch, permits, this, nowMs, outputId);
 		}
 		m_bPreparing = false;
-		if (IsOpen() && m_Output == output) return status;
-		clipId = 0;
+		if (IsOpen() && m_Output == queue) return status;
+		outputId = 0;
 		return "CLOSED";
 	}
 

@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{5DE11A79A03DC901}Prefabs/Radios/RICON_WiredNode.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}

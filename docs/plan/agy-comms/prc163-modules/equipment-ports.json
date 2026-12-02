@@ -1,0 +1,1756 @@
+{
+  "schema": 1,
+  "interfaces": {
+    "radio.rf-a": {
+      "label": "Антенный тракт A",
+      "connector": "Антенный интерфейс станции",
+      "accepts": [
+        "ant-long",
+        "ant-blade",
+        "ant-remote",
+        "ant-sat",
+        "ant-car"
+      ],
+      "connectorFamily": "tnc"
+    },
+    "radio.rf-b": {
+      "label": "Антенный тракт B",
+      "connector": "Антенный интерфейс станции",
+      "accepts": [
+        "ant-wear",
+        "ant-dual",
+        "ant-ltac",
+        "ant-remote"
+      ],
+      "connectorFamily": "tnc"
+    },
+    "radio.adf": {
+      "label": "Аудио и управление двухканальной рации",
+      "connector": "ADF 19 контактов · двухканальное аудио и управление для совместимого семейства",
+      "accepts": [
+        "headset-01",
+        "headset-02",
+        "lapel",
+        "c-v60",
+        "c-dual",
+        "c-audiop",
+        "c-legacy",
+        "c-service",
+        "c-clone"
+      ],
+      "connectorFamily": "adf19"
+    },
+    "radio.data": {
+      "label": "Подключения данных станции в комплекте",
+      "connector": "Группа DATA · соединение по паспорту изделия",
+      "accepts": [
+        "g457",
+        "g458",
+        "g480",
+        "side-adapter",
+        "c-eud",
+        "c-jugg",
+        "c-usb",
+        "c-fast",
+        "c-dagr"
+      ],
+      "note": "Группа выносок со сборками разного исполнения. Это индекс конструкции семейства AN/PRC-163, а не стандарт одного физического штекера.",
+      "connectorFamily": "service"
+    },
+    "radio.mission": {
+      "label": "Посадочное место сменного модуля",
+      "connector": "Интерфейс mission module",
+      "accepts": [
+        "dtcs",
+        "kiv-335a"
+      ],
+      "connectorFamily": "specific"
+    },
+    "radio.power": {
+      "label": "Питающая позиция станции",
+      "connector": "Контакты питания носимой станции",
+      "accepts": [
+        "battery7",
+        "battery76",
+        "pai",
+        "rpa",
+        "vehicle-kit"
+      ],
+      "connectorFamily": "service"
+    },
+    "ref.auxiliary": {
+      "label": "Монтаж или обслуживание комплекта",
+      "connector": "Отдельная от разъёмов станции позиция",
+      "accepts": [
+        "charger",
+        "rf5857",
+        "rf5902",
+        "c-mc",
+        "protect",
+        "carry"
+      ],
+      "note": "Отдельная позиция для обзора и примерки одного комплекта принадлежностей. Количество физических портов рации от этого не меняется.",
+      "connectorFamily": "service"
+    },
+    "glenair.classic": {
+      "label": "Подключение адаптера к классическому хабу",
+      "connector": "STAR-PAN · совместимая радиолиния",
+      "accepts": [
+        "star-pan-light",
+        "star-pan-ii",
+        "star-pan-iv",
+        "star-pan-vi"
+      ],
+      "connectorFamily": "glenair"
+    },
+    "glenair.p3": {
+      "label": "Внешнее питание адаптера",
+      "connector": "Glenair P3 PWR",
+      "accepts": [],
+      "note": "Назначение P3 подтверждено чертежом. Артикул внешнего комплекта для этого гнезда пока не подтверждён.",
+      "connectorFamily": "glenair"
+    },
+    "glenair.ng": {
+      "label": "Подключение хаба поколения NG",
+      "connector": "STAR-PAN NG",
+      "accepts": [
+        "star-pan-ng"
+      ],
+      "connectorFamily": "glenair"
+    },
+    "glenair.eud": {
+      "label": "Управляющий терминал классического хаба",
+      "connector": "EUD HOST · роль хоста",
+      "accepts": [
+        "eud",
+        "mission-manager"
+      ],
+      "note": "Один хост. Полная сборка с отдельным Mission Manager имеет проектный статус.",
+      "connectorFamily": "glenair"
+    },
+    "glenair.pan": {
+      "label": "Совместимая периферия хаба через согласованный кабель",
+      "connector": "STAR-PAN · PAN",
+      "accepts": [
+        "dagr"
+      ],
+      "connectorFamily": "glenair"
+    },
+    "glenair.expand": {
+      "label": "Расширяемая линия периферии",
+      "connector": "STAR-PAN II · PAN",
+      "accepts": [
+        "dagr",
+        "pan-split"
+      ],
+      "note": "Дополнительный разделитель занимает исходное гнездо PAN. Два места за ним принадлежат разделителю.",
+      "connectorFamily": "glenair"
+    },
+    "glenair.radio2": {
+      "label": "Радиостанция с собственным радиоадаптером",
+      "connector": "STAR-PAN · RADIO",
+      "accepts": [
+        "peer163"
+      ],
+      "note": "Второй аппарат использует собственный согласованный адаптер; DATA этой станции уже занят.",
+      "connectorFamily": "glenair"
+    },
+    "glenair.ng-eud": {
+      "label": "Пользовательский терминал NG",
+      "connector": "EUD поколения NG",
+      "accepts": [
+        "eud"
+      ],
+      "connectorFamily": "glenair"
+    },
+    "glenair.ng-pan": {
+      "label": "Периферия поколения NG",
+      "connector": "PAN поколения NG",
+      "accepts": [
+        "dagr"
+      ],
+      "connectorFamily": "glenair"
+    },
+    "glenair.aux": {
+      "label": "Вспомогательный источник хаба",
+      "connector": "STAR-PAN · AUX PWR",
+      "accepts": [
+        "vehicle-dc"
+      ],
+      "connectorFamily": "glenair"
+    },
+    "glenair.batt": {
+      "label": "Носимое питание хаба",
+      "connector": "STAR-PAN · BATT",
+      "accepts": [
+        "cwb"
+      ],
+      "connectorFamily": "glenair"
+    },
+    "computer.terminal": {
+      "label": "Рабочее место вычислителя",
+      "connector": "Линия EUD вычислителя",
+      "accepts": [
+        "eud"
+      ],
+      "connectorFamily": "specific"
+    },
+    "prc163.side": {
+      "label": "Согласованный выход бокового адаптера",
+      "connector": "Боковой интерфейс · ODU",
+      "accepts": [
+        "ethernet-gps",
+        "ethernet-plug",
+        "ethernet-socket",
+        "c-dagr",
+        "c-kvl"
+      ],
+      "note": "Подключается одна показанная периферийная ветвь. Одновременность произвольной пары на разных сторонах не подтверждена.",
+      "connectorFamily": "specific"
+    },
+    "ethernet.rj45-jack": {
+      "label": "Проводной Ethernet к совместимому узлу через кабель",
+      "connector": "RJ45 · розетка, Ethernet 10/100",
+      "accepts": [
+        "eth-switch",
+        "lan-client"
+      ],
+      "connectorFamily": "rj45",
+      "service": "ethernet",
+      "role": "Розетка"
+    },
+    "ethernet.rj45-plug": {
+      "label": "Проводной Ethernet через вилку адаптера",
+      "connector": "RJ45 · вилка, Ethernet 10/100",
+      "accepts": [
+        "eth-switch",
+        "lan-client"
+      ],
+      "connectorFamily": "rj45",
+      "service": "ethernet",
+      "role": "Вилка"
+    },
+    "ethernet.client": {
+      "label": "Порт локального сетевого терминала",
+      "connector": "Ethernet · сценарное подключение",
+      "accepts": [
+        "lan-client"
+      ],
+      "connectorFamily": "specific"
+    },
+    "gps.legacy-branch": {
+      "label": "Навигационная ветвь адаптера",
+      "connector": "Fischer · интерфейс навигации",
+      "accepts": [
+        "c-nav"
+      ],
+      "connectorFamily": "specific"
+    },
+    "gps.legacy-receiver": {
+      "label": "Совместимый навигатор через штатный кабель",
+      "connector": "Интерфейс GPS соответствующего исполнения",
+      "accepts": [
+        "dagr",
+        "plgr"
+      ],
+      "connectorFamily": "specific"
+    },
+    "gps.dagr-direct": {
+      "label": "Окончание кабеля к DAGR",
+      "connector": "Окончание DAGR",
+      "accepts": [
+        "dagr"
+      ],
+      "connectorFamily": "specific"
+    },
+    "service.kvl": {
+      "label": "Интерфейс программатора",
+      "connector": "Служебное окончание KVL",
+      "accepts": [
+        "kvl"
+      ],
+      "connectorFamily": "specific"
+    },
+    "audio.v60": {
+      "label": "Подключение персонального контроллера",
+      "connector": "Системный кабель INVISIO V60",
+      "accepts": [
+        "invisio-v60"
+      ],
+      "connectorFamily": "specific"
+    },
+    "audio.eud-tail": {
+      "label": "Терминал через выделенный отвод аудиокомплекта",
+      "connector": "Согласованный отвод EUD",
+      "accepts": [
+        "eud"
+      ],
+      "connectorFamily": "specific"
+    },
+    "audio.invisio-com": {
+      "label": "Совместимый аудиоисточник или интерком",
+      "connector": "INVISIO V60 COM · соответствующий кабель",
+      "accepts": [
+        "invisio-intercom",
+        "eud"
+      ],
+      "note": "Выбранный источник требует совместимого кабеля и исполнения. В этой модели один COM уже занят входящей линией от рации.",
+      "connectorFamily": "invisio"
+    },
+    "audio.invisio-headset": {
+      "label": "Гарнитура персонального пульта",
+      "connector": "INVISIO headset · пульт первого поколения",
+      "accepts": [
+        "headset-x5"
+      ],
+      "connectorFamily": "invisio"
+    },
+    "audio.intercom-user": {
+      "label": "Рабочее место пользователя",
+      "connector": "INVISIO Intercom USER",
+      "accepts": [
+        "users"
+      ],
+      "note": "При входе с личного аудиопульта одна из пяти пользовательских линий занята. На чертеже для этого зарезервирована пятая позиция.",
+      "connectorFamily": "invisio"
+    },
+    "audio.intercom-source": {
+      "label": "Совместимое средство связи с интерфейсным кабелем",
+      "connector": "INVISIO Intercom COM",
+      "accepts": [
+        "rtwo"
+      ],
+      "note": "При подключении со стороны личного пульта считаем его одним из пяти пользователей. Точный радиокабель проверяется по модели источника.",
+      "connectorFamily": "invisio"
+    },
+    "audio.intercom-ext": {
+      "label": "Расширение переговорной системы",
+      "connector": "Системная линия Intercom",
+      "accepts": [
+        "invisio-switch",
+        "link-station"
+      ],
+      "note": "Это продолжение сети по схеме системы. Монтажное исполнение соединения проверяется отдельно.",
+      "connectorFamily": "invisio"
+    },
+    "audio.intercom-pr02": {
+      "label": "Узел расширения переговорной системы",
+      "connector": "INVISIO PR02 · данные и питание",
+      "accepts": [
+        "link-station",
+        "secondary-intercom"
+      ],
+      "connectorFamily": "invisio"
+    },
+    "audio.wireless-user": {
+      "label": "Носимый абонент переговорной сети",
+      "connector": "Линия INVISIO Link",
+      "accepts": [
+        "link-dongle"
+      ],
+      "connectorFamily": "specific"
+    },
+    "audio.personal": {
+      "label": "Персональный аудиокомплект",
+      "connector": "Пользовательская линия Link Dongle",
+      "accepts": [
+        "users"
+      ],
+      "connectorFamily": "specific"
+    },
+    "audio.legacy6": {
+      "label": "Ручная трубка на совместимом аудиоокончании",
+      "connector": "Legacy ADF · шестиконтактное аудио",
+      "accepts": [
+        "h250"
+      ],
+      "connectorFamily": "adf6",
+      "service": "audio",
+      "role": "Аудио без требования питания от жгута"
+    },
+    "audio.eud-kdu": {
+      "label": "Терминал или пульт на одной линии данных",
+      "connector": "Согласованный отвод EUD / KDU",
+      "accepts": [
+        "eud",
+        "c-kdu"
+      ],
+      "connectorFamily": "specific"
+    },
+    "service.station": {
+      "label": "Комплект подготовки конфигурации",
+      "connector": "Сервисная линия рации",
+      "accepts": [
+        "cpa"
+      ],
+      "connectorFamily": "specific"
+    },
+    "radio.peer-cable": {
+      "label": "Второй аппарат межстанционного кабеля",
+      "connector": "ADF · второй конец кабеля",
+      "accepts": [
+        "rtwo"
+      ],
+      "connectorFamily": "specific"
+    },
+    "data.eud": {
+      "label": "Терминал через кабель EUD",
+      "connector": "Кабельная линия оконечного устройства",
+      "accepts": [
+        "eud"
+      ],
+      "connectorFamily": "specific"
+    },
+    "data.kdu": {
+      "label": "Клавиатура и экран радиостанции",
+      "connector": "Интерфейс выносного KDU",
+      "accepts": [
+        "rkdu"
+      ],
+      "connectorFamily": "specific"
+    },
+    "usb.station-data": {
+      "label": "Компьютер и приложение данных для станции",
+      "connector": "USB · данные, компьютер-хост",
+      "accepts": [
+        "pda184",
+        "cpa"
+      ],
+      "connectorFamily": "usb",
+      "service": "data",
+      "role": "Интерфейс периферии к компьютеру-хосту"
+    },
+    "software.host": {
+      "label": "Исполнение приложения на компьютере",
+      "connector": "Программная роль · рабочее место",
+      "accepts": [
+        "eud"
+      ],
+      "connectorFamily": "service"
+    },
+    "dtcs.tether": {
+      "label": "Размещение терминала на кабеле",
+      "connector": "DTCS · кабель выноса",
+      "accepts": [
+        "c-tether"
+      ],
+      "connectorFamily": "specific"
+    },
+    "video.view": {
+      "label": "Получатель сценарного видеопотока",
+      "connector": "Совместимый дисплей или приложение",
+      "accepts": [
+        "screen",
+        "eud"
+      ],
+      "note": "Для экрана или EUD нужны соответствующие интерфейс и приложение.",
+      "connectorFamily": "service"
+    },
+    "power.pai-dc": {
+      "label": "Внешний источник адаптера PAI",
+      "connector": "DC · вход питания PAI",
+      "accepts": [
+        "vehicle-dc"
+      ],
+      "connectorFamily": "specific"
+    },
+    "power.pai-battery": {
+      "label": "Совместимая батарея адаптера",
+      "connector": "Посадочное место PAI",
+      "accepts": [
+        "battery7",
+        "battery76"
+      ],
+      "connectorFamily": "specific"
+    },
+    "power.cwb": {
+      "label": "Носимый источник для RPA",
+      "connector": "Питающий интерфейс CWB",
+      "accepts": [
+        "cwb"
+      ],
+      "connectorFamily": "specific"
+    },
+    "vehicle.cradle": {
+      "label": "Монтажное место для рации",
+      "connector": "Позиция VIK для ложемента",
+      "accepts": [
+        "cradle"
+      ],
+      "connectorFamily": "service"
+    },
+    "vehicle.panel": {
+      "label": "Выносное рабочее место",
+      "connector": "Комплектация машины по ведомости",
+      "accepts": [
+        "remote-hmi",
+        "rkdu"
+      ],
+      "connectorFamily": "service"
+    },
+    "vehicle.speaker": {
+      "label": "Бортовая аудиопозиция",
+      "connector": "Комплектация VIK",
+      "accepts": [
+        "speaker"
+      ],
+      "connectorFamily": "service"
+    },
+    "vehicle.amplifier": {
+      "label": "Бортовая позиция усилителя",
+      "connector": "Комплектация VIK",
+      "accepts": [
+        "rf410"
+      ],
+      "connectorFamily": "service"
+    },
+    "vehicle.antenna": {
+      "label": "Антенная оснастка автомобиля",
+      "connector": "Комплектация VIK",
+      "accepts": [
+        "ant-car"
+      ],
+      "connectorFamily": "service"
+    },
+    "vehicle.rf-kit": {
+      "label": "Фидерные принадлежности",
+      "connector": "Комплектация VIK",
+      "accepts": [
+        "car-rf"
+      ],
+      "connectorFamily": "service"
+    },
+    "vehicle.install": {
+      "label": "Монтажная арматура",
+      "connector": "Комплектация VIK",
+      "accepts": [
+        "car-mount",
+        "car-supply"
+      ],
+      "connectorFamily": "mechanical"
+    },
+    "power.fan": {
+      "label": "Дополнительное охлаждение усилителя",
+      "connector": "Питание и управление вентилятором",
+      "accepts": [
+        "fan"
+      ],
+      "connectorFamily": "specific"
+    },
+    "vehicle.shock": {
+      "label": "Основание усилителя",
+      "connector": "Механическое крепление",
+      "accepts": [
+        "amp-mount"
+      ],
+      "connectorFamily": "mechanical"
+    },
+    "vehicle.bracket": {
+      "label": "Крепление зарядного ложемента",
+      "connector": "Механическая установка VIK",
+      "accepts": [
+        "cradle-bracket"
+      ],
+      "connectorFamily": "mechanical"
+    },
+    "speaker.power": {
+      "label": "Подвод питания к динамику",
+      "connector": "Бортовой вход громкоговорителя",
+      "accepts": [
+        "c-spkdc"
+      ],
+      "connectorFamily": "specific"
+    },
+    "speaker.audio": {
+      "label": "Сигнальная линия динамика",
+      "connector": "Двухканальное аудио",
+      "accepts": [
+        "c-spkaudio"
+      ],
+      "connectorFamily": "specific"
+    },
+    "speaker.dc-source": {
+      "label": "Бортовой источник для кабеля",
+      "connector": "DC · источник динамика",
+      "accepts": [
+        "vehicle-dc"
+      ],
+      "connectorFamily": "specific"
+    },
+    "rf.remote-tnc": {
+      "label": "Выносной антенный разъём",
+      "connector": "TNC · продолжение антенного тракта",
+      "accepts": [
+        "ant-long",
+        "ant-blade"
+      ],
+      "note": "Вынос продолжает антенный разъём. Учитываются радиотракт и рабочая полоса; выбранная пара требует проверки конкретного исполнения.",
+      "connectorFamily": "tnc",
+      "service": "antenna",
+      "role": "Тракт A"
+    },
+    "rf.support": {
+      "label": "Штатная опора складного комплекта",
+      "connector": "Механическая позиция в комплекте",
+      "accepts": [
+        "ant-tripod"
+      ],
+      "connectorFamily": "mechanical"
+    },
+    "rf.transport": {
+      "label": "Укладка для транспортировки",
+      "connector": "Принадлежность комплекта",
+      "accepts": [
+        "ant-bag"
+      ],
+      "connectorFamily": "mechanical"
+    },
+    "storage.microsd": {
+      "label": "Сменная память терминала",
+      "connector": "microSD · исполнение Galaxy S20 TE",
+      "accepts": [
+        "memory-card"
+      ],
+      "note": "Показано для терминала Galaxy S20 Tactical Edition. Для другого компьютера наличие слота устанавливается по его паспорту.",
+      "connectorFamily": "microsd"
+    },
+    "gps.map-transfer": {
+      "label": "Обмен картами и данными",
+      "connector": "DAGR · линия обмена",
+      "accepts": [
+        "nav-pc",
+        "gps-copy"
+      ],
+      "connectorFamily": "service"
+    },
+    "gps.plgr-mount": {
+      "label": "Держатель в машине",
+      "connector": "Механическая установка PLGR",
+      "accepts": [
+        "gps-mount"
+      ],
+      "connectorFamily": "mechanical"
+    },
+    "gps.plgr-dc": {
+      "label": "Внешний источник навигатора",
+      "connector": "PLGR · вход DC",
+      "accepts": [
+        "vehicle-dc"
+      ],
+      "connectorFamily": "specific"
+    },
+    "kdu.accessory": {
+      "label": "Принадлежности монтажа пульта",
+      "connector": "Крепление KDU",
+      "accepts": [
+        "kdu-mount"
+      ],
+      "connectorFamily": "mechanical"
+    },
+    "kdu.extension": {
+      "label": "Удлинение выносной линии",
+      "connector": "Комплект KDU",
+      "accepts": [
+        "c-kdulong"
+      ],
+      "connectorFamily": "specific"
+    },
+    "mc.radio-system": {
+      "label": "Бортовая переговорная сеть",
+      "connector": "Кабель AN/PRC-163 для MC-3000I",
+      "accepts": [
+        "mc3000i"
+      ],
+      "connectorFamily": "specific"
+    },
+    "mc.station": {
+      "label": "Рабочее место переговорной системы",
+      "connector": "MC-3000I · системная линия",
+      "accepts": [
+        "mc-kd",
+        "mc-rd"
+      ],
+      "connectorFamily": "specific"
+    },
+    "mc.audio": {
+      "label": "Абонентское аудио рабочего места",
+      "connector": "MC-3000I · гарнитурная позиция",
+      "accepts": [
+        "users",
+        "intercom-handset"
+      ],
+      "connectorFamily": "specific"
+    },
+    "service.charger-select": {
+      "label": "Исполнение зарядного устройства",
+      "connector": "Выбор исполнения комплекта",
+      "accepts": [
+        "rf5853-201",
+        "rf5853-202",
+        "rf5853-206"
+      ],
+      "connectorFamily": "service"
+    },
+    "charge.hh": {
+      "label": "Зарядная ячейка переносного аккумулятора",
+      "connector": "RF-5853 · поддерживаемая батарея 12500-2500",
+      "accepts": [
+        "battery7"
+      ],
+      "note": "Для этой ветви подтверждено семейство батарей 12500-2500. Ёмкость и посадочная форма других батарей сами по себе не подтверждают совместимость.",
+      "connectorFamily": "specific"
+    },
+    "charge.cwb": {
+      "label": "Зарядная ячейка носимого источника",
+      "connector": "RF-5857 · CWB",
+      "accepts": [
+        "cwb"
+      ],
+      "connectorFamily": "specific"
+    },
+    "usb.power-only": {
+      "label": "Питание USB-потребителя",
+      "connector": "USB · только питание",
+      "accepts": [
+        "usb-load"
+      ],
+      "note": "Представлена функция питания USB. Число и тип разъёмов в описаниях различаются.",
+      "connectorFamily": "usb",
+      "service": "power",
+      "role": "Питание потребителя"
+    },
+    "charge.condition": {
+      "label": "Позиция обслуживания накопителя",
+      "connector": "RF-5902-CH008 · артикул уточняется",
+      "accepts": [],
+      "note": "Количество мест известно, тип совместимого накопителя для CH008 в использованной ведомости не указан.",
+      "connectorFamily": "specific"
+    },
+    "carry.items": {
+      "label": "Предметы для перевозки",
+      "connector": "Место хранения; электрического соединения нет",
+      "accepts": [
+        "battery7",
+        "battery76",
+        "c-tether"
+      ],
+      "note": "Хранение и перевозка. Помещённый в отделение предмет не получает от него питание или данные.",
+      "connectorFamily": "mechanical"
+    },
+    "audio.legacy6-powered": {
+      "label": "Периферия с совместимостью по питанию",
+      "connector": "Legacy ADF · шесть контактов, питание аудиоприбора от жгута",
+      "accepts": [
+        "h250"
+      ],
+      "note": "Для H-250/U подтверждены обе версии жгута. Для нового потребителя отдельно проверяются требования к питанию.",
+      "connectorFamily": "adf6",
+      "service": "audio",
+      "role": "С подводом питания"
+    },
+    "rf.remote-tnc-b": {
+      "label": "Антенна второго тракта на выносе",
+      "connector": "TNC · продолжение антенного тракта B",
+      "accepts": [
+        "ant-dual"
+      ],
+      "note": "Вынос поддерживает оба тракта. Использовать антенну соответствующего диапазона; сборка требует проверки.",
+      "connectorFamily": "tnc",
+      "service": "antenna",
+      "role": "Тракт B"
+    }
+  },
+  "devices": {
+    "radio": {
+      "slots": [
+        {
+          "key": "RF1",
+          "type": "radio.rf-a",
+          "label": "RF1 · Антенна тракта A"
+        },
+        {
+          "key": "RF2",
+          "type": "radio.rf-b",
+          "label": "RF2 · Антенна тракта B"
+        },
+        {
+          "key": "ADF",
+          "type": "radio.adf",
+          "label": "ADF · Аудио и управление"
+        },
+        {
+          "key": "DATA",
+          "type": "radio.data",
+          "label": "DATA · Приборы и адаптеры"
+        },
+        {
+          "key": "MSN",
+          "type": "radio.mission",
+          "label": "MSN · Сменный модуль"
+        },
+        {
+          "key": "PWR",
+          "type": "radio.power",
+          "label": "PWR · Питание"
+        },
+        {
+          "key": "KIT",
+          "type": "ref.auxiliary",
+          "label": "Принадлежности вне корпуса"
+        }
+      ]
+    },
+    "g457": {
+      "slots": [
+        {
+          "key": "hub",
+          "type": "glenair.classic",
+          "label": "P2 · К хабу через PAN"
+        },
+        {
+          "key": "pwr",
+          "type": "glenair.p3",
+          "label": "P3 · Питание"
+        }
+      ]
+    },
+    "g458": {
+      "inherits": "g457"
+    },
+    "g480": {
+      "slots": [
+        {
+          "key": "hub",
+          "type": "glenair.ng",
+          "label": "К хабу поколения NG"
+        }
+      ]
+    },
+    "star-pan-vi": {
+      "slots": [
+        {
+          "key": "radio2",
+          "type": "glenair.radio2",
+          "label": "RADIO 2 · Вторая рация"
+        },
+        {
+          "key": "pan1",
+          "type": "glenair.pan",
+          "label": "PAN 1 · Периферия"
+        },
+        {
+          "key": "pan2",
+          "type": "glenair.pan",
+          "label": "PAN 2 · Периферия"
+        },
+        {
+          "key": "pan3",
+          "type": "glenair.pan",
+          "label": "PAN 3 · Периферия"
+        },
+        {
+          "key": "pan4",
+          "type": "glenair.pan",
+          "label": "PAN 4 · Периферия"
+        },
+        {
+          "key": "host",
+          "type": "glenair.eud",
+          "label": "EUD HOST · К терминалу"
+        },
+        {
+          "key": "aux",
+          "type": "glenair.aux",
+          "label": "Внешнее питание"
+        },
+        {
+          "key": "batt",
+          "type": "glenair.batt",
+          "label": "Носимый источник"
+        }
+      ]
+    },
+    "star-pan-iv": {
+      "slots": [
+        {
+          "key": "pan1",
+          "type": "glenair.pan",
+          "label": "PAN 1 · Периферия"
+        },
+        {
+          "key": "pan2",
+          "type": "glenair.pan",
+          "label": "PAN 2 · Периферия"
+        },
+        {
+          "key": "pan3",
+          "type": "glenair.pan",
+          "label": "PAN 3 · Периферия"
+        },
+        {
+          "key": "host",
+          "type": "glenair.eud",
+          "label": "EUD HOST · К терминалу"
+        },
+        {
+          "key": "aux",
+          "type": "glenair.aux",
+          "label": "Внешнее питание"
+        }
+      ]
+    },
+    "star-pan-ii": {
+      "slots": [
+        {
+          "key": "pan1",
+          "type": "glenair.expand",
+          "label": "PAN · Прибор или расширитель"
+        },
+        {
+          "key": "host",
+          "type": "glenair.eud",
+          "label": "EUD HOST · К терминалу"
+        }
+      ]
+    },
+    "pan-split": {
+      "slots": [
+        {
+          "key": "out1",
+          "type": "glenair.pan",
+          "label": "USB 1 · Периферия"
+        },
+        {
+          "key": "out2",
+          "type": "glenair.pan",
+          "label": "USB 2 · Периферия"
+        }
+      ]
+    },
+    "star-pan-light": {
+      "slots": [
+        {
+          "key": "host",
+          "type": "glenair.eud",
+          "label": "EUD HOST · К терминалу",
+          "only": [
+            "eud"
+          ]
+        }
+      ]
+    },
+    "star-pan-ng": {
+      "slots": [
+        {
+          "key": "host",
+          "type": "glenair.ng-eud",
+          "label": "EUD · Терминал"
+        },
+        {
+          "key": "pan",
+          "type": "glenair.ng-pan",
+          "label": "PAN · Периферия"
+        }
+      ]
+    },
+    "mission-manager": {
+      "slots": [
+        {
+          "key": "eud",
+          "type": "computer.terminal",
+          "label": "Экран оператора"
+        }
+      ]
+    },
+    "side-adapter": {
+      "slots": [
+        {
+          "key": "peripheral",
+          "type": "prc163.side",
+          "label": "Выход периферии"
+        }
+      ]
+    },
+    "ethernet-gps": {
+      "slots": [
+        {
+          "key": "ethernet",
+          "type": "ethernet.rj45-jack",
+          "label": "Сеть Ethernet"
+        },
+        {
+          "key": "nav",
+          "type": "gps.legacy-branch",
+          "label": "Навигационный кабель"
+        }
+      ]
+    },
+    "ethernet-plug": {
+      "slots": [
+        {
+          "key": "lan",
+          "type": "ethernet.rj45-plug",
+          "label": "К сетевому узлу"
+        }
+      ]
+    },
+    "ethernet-socket": {
+      "slots": [
+        {
+          "key": "lan",
+          "type": "ethernet.rj45-jack",
+          "label": "Сеть Ethernet"
+        }
+      ]
+    },
+    "eth-switch": {
+      "slots": [
+        {
+          "key": "client",
+          "type": "ethernet.client",
+          "label": "Сетевой терминал"
+        }
+      ]
+    },
+    "c-nav": {
+      "slots": [
+        {
+          "key": "receiver",
+          "type": "gps.legacy-receiver",
+          "label": "Приёмник навигации"
+        }
+      ]
+    },
+    "c-dagr": {
+      "slots": [
+        {
+          "key": "receiver",
+          "type": "gps.dagr-direct",
+          "label": "Приёмник DAGR"
+        }
+      ]
+    },
+    "c-kvl": {
+      "slots": [
+        {
+          "key": "service",
+          "type": "service.kvl",
+          "label": "Программатор"
+        }
+      ]
+    },
+    "c-v60": {
+      "slots": [
+        {
+          "key": "audio",
+          "type": "audio.v60",
+          "label": "Персональный аудиопульт"
+        },
+        {
+          "key": "eud",
+          "type": "audio.eud-tail",
+          "label": "Отвод для терминала"
+        }
+      ]
+    },
+    "invisio-v60": {
+      "slots": [
+        {
+          "key": "com2",
+          "type": "audio.invisio-com",
+          "label": "COM 2 · Источник"
+        },
+        {
+          "key": "com3",
+          "type": "audio.invisio-com",
+          "label": "COM 3 · Источник"
+        },
+        {
+          "key": "headset",
+          "type": "audio.invisio-headset",
+          "label": "Гарнитура оператора"
+        }
+      ]
+    },
+    "invisio-intercom": {
+      "slots": [
+        {
+          "key": "user",
+          "type": "audio.intercom-user",
+          "label": "USER 1 · Рабочее место"
+        },
+        {
+          "key": "user2",
+          "type": "audio.intercom-user",
+          "label": "USER 2 · Рабочее место"
+        },
+        {
+          "key": "user3",
+          "type": "audio.intercom-user",
+          "label": "USER 3 · Рабочее место"
+        },
+        {
+          "key": "user4",
+          "type": "audio.intercom-user",
+          "label": "USER 4 · Рабочее место"
+        },
+        {
+          "key": "user5",
+          "type": "audio.intercom-user",
+          "label": "USER 5 · Рабочее место",
+          "occupiedFrom": [
+            "invisio-v60"
+          ]
+        },
+        {
+          "key": "ext",
+          "type": "audio.intercom-ext",
+          "label": "Системное расширение"
+        },
+        {
+          "key": "radio1",
+          "type": "audio.intercom-source",
+          "label": "COM 1 · Средство связи"
+        },
+        {
+          "key": "radio2",
+          "type": "audio.intercom-source",
+          "label": "COM 2 · Средство связи"
+        },
+        {
+          "key": "radio3",
+          "type": "audio.intercom-source",
+          "label": "COM 3 · Средство связи"
+        },
+        {
+          "key": "radio4",
+          "type": "audio.intercom-source",
+          "label": "COM 4 · Средство связи"
+        }
+      ]
+    },
+    "invisio-switch": {
+      "slots": [
+        {
+          "key": "station",
+          "type": "audio.intercom-pr02",
+          "label": "Выход 1 · Расширение"
+        },
+        {
+          "key": "out2",
+          "type": "audio.intercom-pr02",
+          "label": "Выход 2 · Расширение"
+        },
+        {
+          "key": "out3",
+          "type": "audio.intercom-pr02",
+          "label": "Выход 3 · Расширение"
+        },
+        {
+          "key": "out4",
+          "type": "audio.intercom-pr02",
+          "label": "Выход 4 · Расширение"
+        },
+        {
+          "key": "out5",
+          "type": "audio.intercom-pr02",
+          "label": "Выход 5 · Расширение"
+        }
+      ]
+    },
+    "link-station": {
+      "slots": [
+        {
+          "key": "subscriber",
+          "type": "audio.wireless-user",
+          "label": "Носимый абонент"
+        }
+      ]
+    },
+    "link-dongle": {
+      "slots": [
+        {
+          "key": "user",
+          "type": "audio.personal",
+          "label": "Персональное рабочее место"
+        }
+      ]
+    },
+    "headset-02": {
+      "slots": [
+        {
+          "key": "eud",
+          "type": "audio.eud-tail",
+          "label": "Отвод для терминала"
+        }
+      ]
+    },
+    "lapel": {
+      "inherits": "headset-02"
+    },
+    "c-dual": {
+      "slots": [
+        {
+          "key": "a",
+          "type": "audio.legacy6",
+          "label": "Аудио · Тракт 1"
+        },
+        {
+          "key": "b",
+          "type": "audio.legacy6",
+          "label": "Аудио · Тракт 2"
+        },
+        {
+          "key": "data",
+          "type": "audio.eud-kdu",
+          "label": "Данные · Одно место"
+        }
+      ]
+    },
+    "c-audiop": {
+      "slots": [
+        {
+          "key": "a",
+          "type": "audio.legacy6-powered",
+          "label": "Аудио · Тракт 1"
+        },
+        {
+          "key": "b",
+          "type": "audio.legacy6-powered",
+          "label": "Аудио · Тракт 2"
+        }
+      ]
+    },
+    "c-legacy": {
+      "slots": [
+        {
+          "key": "a",
+          "type": "audio.legacy6",
+          "label": "Аудио · Тракт 1"
+        }
+      ]
+    },
+    "c-service": {
+      "slots": [
+        {
+          "key": "pc",
+          "type": "service.station",
+          "label": "Комплект обслуживания"
+        }
+      ]
+    },
+    "c-clone": {
+      "slots": [
+        {
+          "key": "peer",
+          "type": "radio.peer-cable",
+          "label": "Вторая станция"
+        }
+      ]
+    },
+    "c-eud": {
+      "slots": [
+        {
+          "key": "eud",
+          "type": "data.eud",
+          "label": "Терминал"
+        }
+      ]
+    },
+    "c-jugg": {
+      "inherits": "c-eud"
+    },
+    "c-kdu": {
+      "slots": [
+        {
+          "key": "control",
+          "type": "data.kdu",
+          "label": "Выносной пульт"
+        }
+      ]
+    },
+    "c-usb": {
+      "slots": [
+        {
+          "key": "pc",
+          "type": "usb.station-data",
+          "label": "Рабочее место"
+        }
+      ]
+    },
+    "cpa": {
+      "slots": [
+        {
+          "key": "host",
+          "type": "software.host",
+          "label": "Компьютер"
+        }
+      ]
+    },
+    "pda184": {
+      "inherits": "cpa"
+    },
+    "dtcs": {
+      "slots": [
+        {
+          "key": "mount",
+          "type": "dtcs.tether",
+          "label": "Кабельный вынос"
+        }
+      ]
+    },
+    "kiv-335a": {
+      "slots": [
+        {
+          "key": "display",
+          "type": "video.view",
+          "label": "Экран или терминал"
+        }
+      ]
+    },
+    "pai": {
+      "slots": [
+        {
+          "key": "dc",
+          "type": "power.pai-dc",
+          "label": "Внешний источник DC"
+        },
+        {
+          "key": "battery",
+          "type": "power.pai-battery",
+          "label": "Проходное место батареи"
+        }
+      ]
+    },
+    "rpa": {
+      "slots": [
+        {
+          "key": "cwb",
+          "type": "power.cwb",
+          "label": "Внешний источник"
+        }
+      ]
+    },
+    "vehicle-kit": {
+      "slots": [
+        {
+          "key": "cradle",
+          "type": "vehicle.cradle",
+          "label": "Ложемент"
+        },
+        {
+          "key": "panel",
+          "type": "vehicle.panel",
+          "label": "Пульт"
+        },
+        {
+          "key": "speaker",
+          "type": "vehicle.speaker",
+          "label": "Громкоговоритель"
+        },
+        {
+          "key": "amp",
+          "type": "vehicle.amplifier",
+          "label": "Усилитель"
+        },
+        {
+          "key": "antenna",
+          "type": "vehicle.antenna",
+          "label": "Антенная позиция"
+        },
+        {
+          "key": "feed",
+          "type": "vehicle.rf-kit",
+          "label": "Фидеры и переходники"
+        },
+        {
+          "key": "mount",
+          "type": "vehicle.install",
+          "label": "Монтажный комплект"
+        }
+      ]
+    },
+    "rf410": {
+      "slots": [
+        {
+          "key": "cooling",
+          "type": "power.fan",
+          "label": "Охлаждение"
+        },
+        {
+          "key": "base",
+          "type": "vehicle.shock",
+          "label": "Амортизатор"
+        }
+      ]
+    },
+    "speaker": {
+      "slots": [
+        {
+          "key": "power",
+          "type": "speaker.power",
+          "label": "Питание динамика"
+        },
+        {
+          "key": "audio",
+          "type": "speaker.audio",
+          "label": "Кабель аудио"
+        }
+      ]
+    },
+    "c-spkdc": {
+      "slots": [
+        {
+          "key": "dc",
+          "type": "speaker.dc-source",
+          "label": "Бортовой источник"
+        }
+      ]
+    },
+    "c-spkaudio": {
+      "slots": [
+        {
+          "key": "eud",
+          "type": "data.eud",
+          "label": "Отвод терминала"
+        }
+      ]
+    },
+    "ant-remote": {
+      "slots": [
+        {
+          "key": "antenna",
+          "type": "rf.remote-tnc",
+          "label": "TNC · Антенна на выносе",
+          "typeByRootPort": {
+            "RF2": "rf.remote-tnc-b"
+          }
+        }
+      ]
+    },
+    "ant-sat": {
+      "slots": [
+        {
+          "key": "stand",
+          "type": "rf.support",
+          "label": "Опора антенны"
+        },
+        {
+          "key": "bag",
+          "type": "rf.transport",
+          "label": "Чехол при переноске"
+        }
+      ]
+    },
+    "eud": {
+      "slots": [
+        {
+          "key": "storage",
+          "type": "storage.microsd",
+          "label": "Съёмная память"
+        }
+      ]
+    },
+    "dagr": {
+      "slots": [
+        {
+          "key": "exchange",
+          "type": "gps.map-transfer",
+          "label": "Обмен картами"
+        }
+      ]
+    },
+    "plgr": {
+      "slots": [
+        {
+          "key": "mount",
+          "type": "gps.plgr-mount",
+          "label": "Крепление"
+        },
+        {
+          "key": "dc",
+          "type": "gps.plgr-dc",
+          "label": "Внешнее питание"
+        }
+      ]
+    },
+    "rkdu": {
+      "slots": [
+        {
+          "key": "extension",
+          "type": "kdu.extension",
+          "label": "Кабель комплекта"
+        },
+        {
+          "key": "mount",
+          "type": "kdu.accessory",
+          "label": "Крепление пульта"
+        }
+      ]
+    },
+    "cradle": {
+      "slots": [
+        {
+          "key": "base",
+          "type": "vehicle.bracket",
+          "label": "Монтажная пластина"
+        }
+      ]
+    },
+    "c-mc": {
+      "slots": [
+        {
+          "key": "intercom",
+          "type": "mc.radio-system",
+          "label": "Переговорная система"
+        }
+      ]
+    },
+    "mc3000i": {
+      "slots": [
+        {
+          "key": "station",
+          "type": "mc.station",
+          "label": "Рабочее место"
+        }
+      ]
+    },
+    "mc-kd": {
+      "slots": [
+        {
+          "key": "operator1",
+          "type": "mc.audio",
+          "label": "Оператор 1 · Аудио"
+        },
+        {
+          "key": "operator2",
+          "type": "mc.audio",
+          "label": "Оператор 2 · Аудио"
+        }
+      ]
+    },
+    "mc-rd": {
+      "inherits": "mc-kd"
+    },
+    "charger": {
+      "slots": [
+        {
+          "key": "unit",
+          "type": "service.charger-select",
+          "label": "Исполнение зарядника"
+        }
+      ]
+    },
+    "drawnCharger": {
+      "inherits": "charger"
+    },
+    "rf5853-201": {
+      "slots": [
+        {
+          "key": "bay1",
+          "type": "charge.hh",
+          "label": "Ячейка 1"
+        }
+      ]
+    },
+    "rf5853-202": {
+      "slots": [
+        {
+          "key": "bay1",
+          "type": "charge.hh",
+          "label": "Ячейка 1"
+        },
+        {
+          "key": "bay2",
+          "type": "charge.hh",
+          "label": "Ячейка 2"
+        }
+      ]
+    },
+    "rf5853-206": {
+      "slots": [
+        {
+          "key": "bay1",
+          "type": "charge.hh",
+          "label": "Ячейка 1"
+        },
+        {
+          "key": "bay2",
+          "type": "charge.hh",
+          "label": "Ячейка 2"
+        },
+        {
+          "key": "bay3",
+          "type": "charge.hh",
+          "label": "Ячейка 3"
+        },
+        {
+          "key": "bay4",
+          "type": "charge.hh",
+          "label": "Ячейка 4"
+        },
+        {
+          "key": "bay5",
+          "type": "charge.hh",
+          "label": "Ячейка 5"
+        },
+        {
+          "key": "bay6",
+          "type": "charge.hh",
+          "label": "Ячейка 6"
+        }
+      ]
+    },
+    "rf5902": {
+      "slots": [
+        {
+          "key": "bay1",
+          "type": "charge.condition",
+          "label": "Ячейка 1"
+        },
+        {
+          "key": "bay2",
+          "type": "charge.condition",
+          "label": "Ячейка 2"
+        },
+        {
+          "key": "bay3",
+          "type": "charge.condition",
+          "label": "Ячейка 3"
+        },
+        {
+          "key": "bay4",
+          "type": "charge.condition",
+          "label": "Ячейка 4"
+        },
+        {
+          "key": "bay5",
+          "type": "charge.condition",
+          "label": "Ячейка 5"
+        },
+        {
+          "key": "bay6",
+          "type": "charge.condition",
+          "label": "Ячейка 6"
+        },
+        {
+          "key": "bay7",
+          "type": "charge.condition",
+          "label": "Ячейка 7"
+        },
+        {
+          "key": "bay8",
+          "type": "charge.condition",
+          "label": "Ячейка 8"
+        }
+      ]
+    },
+    "rf5857": {
+      "slots": [
+        {
+          "key": "bay1",
+          "type": "charge.cwb",
+          "label": "Ячейка 1"
+        },
+        {
+          "key": "bay2",
+          "type": "charge.cwb",
+          "label": "Ячейка 2"
+        },
+        {
+          "key": "bay3",
+          "type": "charge.cwb",
+          "label": "Ячейка 3"
+        },
+        {
+          "key": "bay4",
+          "type": "charge.cwb",
+          "label": "Ячейка 4"
+        },
+        {
+          "key": "bay5",
+          "type": "charge.cwb",
+          "label": "Ячейка 5"
+        },
+        {
+          "key": "bay6",
+          "type": "charge.cwb",
+          "label": "Ячейка 6"
+        },
+        {
+          "key": "usb",
+          "type": "usb.power-only",
+          "label": "USB · Питание"
+        }
+      ]
+    },
+    "carry": {
+      "slots": [
+        {
+          "key": "cargo",
+          "type": "carry.items",
+          "label": "Отделение для предмета"
+        }
+      ]
+    },
+    "peer163": {
+      "inherits": "radio",
+      "omit": [
+        "DATA",
+        "KIT"
+      ]
+    },
+    "secondary-intercom": {
+      "inherits": "invisio-intercom",
+      "omit": [
+        "ext"
+      ]
+    }
+  },
+  "connectorFamilies": {
+    "usb": {
+      "label": "USB",
+      "note": "Форма исполнения и роль задаются конкретной записью."
+    },
+    "tnc": {
+      "label": "TNC",
+      "note": "Проверяются радиотракт и рабочая полоса."
+    },
+    "adf19": {
+      "label": "ADF, 19 контактов",
+      "note": "Применимость по семейству радиостанции."
+    },
+    "adf6": {
+      "label": "Legacy ADF, 6 контактов",
+      "note": "Подвод питания зависит от жгута."
+    },
+    "rj45": {
+      "label": "RJ45",
+      "note": "Роль кабеля или ответного окончания задаётся профилем."
+    },
+    "microsd": {
+      "label": "microSD",
+      "note": "Слот сменного носителя данных."
+    },
+    "invisio": {
+      "label": "INVISIO",
+      "note": "Назначение COM, USER, Headset и системной линии различается."
+    },
+    "glenair": {
+      "label": "STAR-PAN",
+      "note": "Поколение, сторона хоста, периферии и питания различаются."
+    },
+    "mechanical": {
+      "label": "Механическое место",
+      "note": "Только монтаж, хранение или принадлежность комплекта."
+    },
+    "service": {
+      "label": "Логическая роль или состав",
+      "note": "Не описывает электрический разъём."
+    },
+    "specific": {
+      "label": "Интерфейс изделия",
+      "note": "Точный тип определяется паспортом и исполнением."
+    }
+  }
+}

@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{5C3F908B68BC4BBC}Prefabs/Radios/RICON_ExpansionModule.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}

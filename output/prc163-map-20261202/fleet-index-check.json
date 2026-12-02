@@ -1,0 +1,11 @@
+{
+  "all": 206,
+  "named": 60,
+  "checks": [
+    "search, evidence filter, open SVG from index, correct model and accessory deep link",
+    "shared part reached through intervening component",
+    "unidentified family has no invented compatible accessory",
+    "RAD-code search and return to 163 example"
+  ],
+  "errors": []
+}

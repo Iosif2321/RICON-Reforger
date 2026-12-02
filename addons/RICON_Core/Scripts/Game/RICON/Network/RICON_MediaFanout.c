@@ -76,11 +76,13 @@ class RICON_MediaFanout
 	protected ref RICON_GameControllerLifecycle m_GameControllerLifecycle;
 	protected ref RICON_MediaStreamBinding m_Source;
 	protected RICON_MediaFanoutTransport m_DispatchTransport;
+	protected RICON_MediaEgressItem m_PreparingWireHead;
 	protected ref RICON_MediaRelayFanoutSink m_RelaySink;
 	protected string m_sRelayMappedTimebaseId;
 	protected ref RICON_QueuedMediaBlock m_RelayOfferBlock;
 	protected int m_iRelayOfferDeadlineMs, m_iRelayOfferAtMs;
 	protected ref array<ref RICON_MediaFanoutBranch> m_Branches = {};
+	protected ref map<int, ref RICON_MediaFanoutBranch> m_BranchesById = new map<int, ref RICON_MediaFanoutBranch>();
 	protected int m_iMaxBranches, m_iMaxQueued, m_iMaxPayloadBytes;
 	protected int m_iRevision, m_iNextBranch, m_iHighestRouteId;
 	protected int m_iOpenRadioTxAdmission;
@@ -241,22 +243,34 @@ class RICON_MediaFanout
 		if (m_DispatchTransport) m_DispatchTransport.RetireBranch(branch.m_Route.CloneRoute(), nowMs);
 	}
 
+	bool RetireExpiredWireInstall(RICON_MediaRpcTransport transport, RICON_MediaEgressRoute route, int nowMs)
+	{
+		if (m_bClosed || !transport || transport != m_DispatchTransport || !m_ListenerAuthority) return false;
+		RICON_MediaFanoutBranch branch = FindRfBranch(route);
+		if (!branch || branch.m_bRetired) return false;
+		m_ListenerAuthority.Revoke(branch.m_Route.m_iPolicyRevision);
+		RetireBranch(branch, nowMs);
+		return true;
+	}
+
+	bool IsPreparingWireHead(RICON_MediaEgressItem item, RICON_GameControllerLifecycle bridge, RICON_LifecycleStateMachine lifecycle)
+	{
+		return !m_bClosed && m_bPreparingBranch && item && item == m_PreparingWireHead && m_bManagedReceivers
+			&& m_bListenerRights && bridge == m_GameControllerLifecycle && lifecycle == m_Lifecycle;
+	}
+
 	//! The wire publisher may install only a branch still held by this exact managed authority.
 	bool ReadWireInstall(RICON_MediaEgressRoute route, int nowMs, out int firstSampleIndex,
-		RICON_LifecycleStateMachine lifecycle, RICON_GameControllerLifecycle bridge)
+		RICON_LifecycleStateMachine lifecycle, RICON_GameControllerLifecycle bridge, SCR_PlayerController recipient = null)
 	{
 		firstSampleIndex = 0;
 		if (!route || !route.IsValid() || !bridge || m_GameControllerLifecycle != bridge || m_Lifecycle != lifecycle) return false;
 		if (!m_bManagedReceivers || !m_bListenerRights || !bridge.MatchesLifecycle(lifecycle)) return false;
 		if (!CurrentSource(nowMs) || !CanReadRoutes(nowMs)) return false;
-		foreach (RICON_MediaFanoutBranch branch : m_Branches)
-		{
-			if (!branch.m_Route.Same(route)) continue;
-			if (!BranchCurrent(branch, nowMs) || !RecipientControllerCurrent(route)) return false;
-			firstSampleIndex = branch.m_iFirstSampleIndex;
-			return true;
-		}
-		return false;
+		RICON_MediaFanoutBranch branch = FindExactBranch(route);
+		if (!branch || !BranchCurrent(branch, nowMs) || !RecipientControllerCurrent(route, recipient)) return false;
+		firstSampleIndex = branch.m_iFirstSampleIndex;
+		return true;
 	}
 
 	//! Local server RF data is readable only for an exact current branch at its committed tick.
@@ -439,11 +453,14 @@ class RICON_MediaFanout
 	{
 		if (!route || !route.IsValid() || m_bPreparingBranch || m_bSending || !m_Publication) return null;
 		if (!m_bTemporal || !m_bManagedReceivers || !m_bLiveReceivers || !m_bListenerRights) return null;
-		foreach (RICON_MediaFanoutBranch branch : m_Branches)
-		{
-			if (branch.m_Route.Same(route)) return branch;
-		}
-		return null;
+		return FindExactBranch(route);
+	}
+
+	protected RICON_MediaFanoutBranch FindExactBranch(RICON_MediaEgressRoute route)
+	{
+		RICON_MediaFanoutBranch branch = m_BranchesById.Get(route.m_iRouteId);
+		if (!branch || !branch.m_Route.Same(route)) return null;
+		return branch;
 	}
 
 	protected RICON_TemporalRfBudget ReadBranchRfBudget(RICON_MediaFanoutBranch branch, int nowMs)
@@ -451,7 +468,7 @@ class RICON_MediaFanout
 		if (!branch || branch.m_bRetired || !HasCommittedRfTick(nowMs)) return null;
 		if (!CurrentSource(nowMs) || !CanReadRoutes(nowMs)) return null;
 		if (!BranchCurrent(branch, nowMs) || !RecipientControllerCurrent(branch.m_Route)) return null;
-		if (m_bClosed || branch.m_bRetired || !m_Branches.Contains(branch)) return null;
+		if (m_bClosed || branch.m_bRetired || m_BranchesById.Get(branch.m_Route.m_iRouteId) != branch) return null;
 		return m_Publication.ReadMediaRfBudget(branch.m_iTemporalLinkId, branch.m_Route, m_Lifecycle, nowMs);
 	}
 
@@ -623,6 +640,7 @@ class RICON_MediaFanout
 	protected bool CommitRoutes(int revision, array<ref RICON_MediaFanoutGrant> grants, int nowMs)
 	{
 		array<ref RICON_MediaFanoutBranch> next = {};
+		map<int, ref RICON_MediaFanoutBranch> nextById = new map<int, ref RICON_MediaFanoutBranch>();
 		int highest = m_iHighestRouteId;
 		foreach (RICON_MediaFanoutGrant grant : grants)
 		{
@@ -636,16 +654,16 @@ class RICON_MediaFanout
 			if (m_bTemporal) listenerIncarnation = m_Publication.GetMediaListenerIncarnation(grant.m_Route);
 			if (listenerIncarnation < 0) return false;
 			if (m_bManagedReceivers && !RICON_MediaEgressQueue.ReceiverCurrent(grant.m_Route, m_Lifecycle, nowMs)) return false;
+			int routeId = grant.m_Route.m_iRouteId;
+			if (nextById.Contains(routeId)) return false;
 			foreach (RICON_MediaFanoutBranch candidate : next)
 			{
-				if (candidate.m_Route.m_iRouteId == grant.m_Route.m_iRouteId || SameEndpoint(candidate.m_Route, grant.m_Route)) return false;
+				if (SameEndpoint(candidate.m_Route, grant.m_Route)) return false;
 			}
 			RICON_MediaFanoutBranch retained;
-			bool knownId;
-			foreach (RICON_MediaFanoutBranch existing : m_Branches)
+			RICON_MediaFanoutBranch existing = m_BranchesById.Get(routeId);
+			if (existing)
 			{
-				if (existing.m_Route.m_iRouteId != grant.m_Route.m_iRouteId) continue;
-				knownId = true;
 				if (existing.m_bRetired || existing.m_iRxAdmission != grant.m_iRxAdmission || existing.m_iTemporalLinkId != grant.m_iTemporalLinkId
 					|| existing.m_iGeometryRevision != geometryRevision
 					|| existing.m_iListenerIncarnation != listenerIncarnation
@@ -658,14 +676,14 @@ class RICON_MediaFanout
 					retained = existing;
 				else if (grant.m_Route.m_iRouteGeneration == existing.m_Route.m_iRouteGeneration
 					&& grant.m_Route.m_iPolicyRevision == existing.m_Route.m_iPolicyRevision) return false;
-				break;
 			}
 			// A removed ID stays retired without retaining an unbounded route history.
-			if (!knownId && grant.m_Route.m_iRouteId <= m_iHighestRouteId) return false;
-			if (grant.m_Route.m_iRouteId > highest) highest = grant.m_Route.m_iRouteId;
+			if (!existing && routeId <= m_iHighestRouteId) return false;
+			if (routeId > highest) highest = routeId;
 			if (retained)
 			{
 				next.Insert(retained);
+				nextById.Set(routeId, retained);
 				continue;
 			}
 			RICON_MediaFanoutBranch branch = new RICON_MediaFanoutBranch();
@@ -679,6 +697,7 @@ class RICON_MediaFanout
 			branch.m_Queue = new RICON_MediaEgressQueue();
 			if (!branch.m_Queue.Configure(m_SourceOwner, m_Lifecycle, branch.m_Route, m_iMaxQueued, m_iMaxPayloadBytes)) return false;
 			next.Insert(branch);
+			nextById.Set(routeId, branch);
 		}
 		int nextBranch;
 		if (m_iOpenRadioTxAdmission > 0 && !m_Branches.IsEmpty())
@@ -686,7 +705,9 @@ class RICON_MediaFanout
 			for (int offset = 0; offset < m_Branches.Count(); offset++)
 			{
 				int priorIndex = (m_iNextBranch + offset) % m_Branches.Count();
-				int retainedIndex = next.Find(m_Branches[priorIndex]);
+				RICON_MediaFanoutBranch previous = m_Branches[priorIndex];
+				if (nextById.Get(previous.m_Route.m_iRouteId) != previous) continue;
+				int retainedIndex = next.Find(previous);
 				if (retainedIndex < 0) continue;
 				nextBranch = retainedIndex;
 				break;
@@ -694,9 +715,10 @@ class RICON_MediaFanout
 		}
 		foreach (RICON_MediaFanoutBranch oldBranch : m_Branches)
 		{
-			if (!next.Contains(oldBranch)) RetireBranch(oldBranch, nowMs);
+			if (nextById.Get(oldBranch.m_Route.m_iRouteId) != oldBranch) RetireBranch(oldBranch, nowMs);
 		}
 		m_Branches = next;
+		m_BranchesById = nextById;
 		m_iNextBranch = nextBranch;
 		m_iRevision = revision;
 		m_iHighestRouteId = highest;
@@ -705,10 +727,51 @@ class RICON_MediaFanout
 
 	int FanOutOne(int nowMs, int deadlineMs, int maxCaptureAgeMs = 0, string rfTimebaseId = "", bool historicalRf = false)
 	{
-		if (m_bPreparingBranch) return -1;
-		if (m_Source && m_SourceOwner && m_SourceOwner.UsesMappedCapture(m_Source) != historicalRf) return -1;
-		if (historicalRf && (rfTimebaseId.IsEmpty() || !HasCommittedRfTick(nowMs))) return -1;
-		if (m_iRevision == 0 || !CurrentSource(nowMs) || !CanReadRoutes(nowMs) || deadlineMs <= nowMs || maxCaptureAgeMs < 0) return -1;
+		if (!CanFanOutFrame(nowMs, deadlineMs, maxCaptureAgeMs, rfTimebaseId, historicalRf)) return -1;
+		return FanOutCheckedFrame(nowMs, deadlineMs, maxCaptureAgeMs, rfTimebaseId, historicalRf);
+	}
+
+	protected bool CanFanOutFrame(int nowMs, int deadlineMs, int maxCaptureAgeMs, string rfTimebaseId, bool historicalRf)
+	{
+		if (m_bPreparingBranch) return false;
+		if (m_Source && m_SourceOwner && m_SourceOwner.UsesMappedCapture(m_Source) != historicalRf) return false;
+		if (historicalRf && (rfTimebaseId.IsEmpty() || !HasCommittedRfTick(nowMs))) return false;
+		return m_iRevision > 0 && CurrentSource(nowMs) && CanReadRoutes(nowMs) && deadlineMs > nowMs && maxCaptureAgeMs >= 0;
+	}
+
+	//! Pure direct queueing shares confirmed branches for one small batch on the same RF tick.
+	int FanOutGameHistory(int nowMs, int deadlineMs, int maxCaptureAgeMs, int frameLimit, out int consumed)
+	{
+		consumed = 0;
+		if (frameLimit < 1 || frameLimit > RICON_GameMediaPacket.MAX_FRAMES || !CanFanOutFrame(nowMs, deadlineMs, maxCaptureAgeMs, "game-open-rf", true)) return 0;
+		if (m_RelaySink)
+		{
+			int relayResult = FanOutCheckedFrame(nowMs, deadlineMs, maxCaptureAgeMs, "game-open-rf", true);
+			if (relayResult < 0) return 0;
+			consumed = 1;
+			return relayResult;
+		}
+		int revision = m_iRevision;
+		array<ref RICON_MediaFanoutBranch> eligible = {};
+		foreach (RICON_MediaFanoutBranch branch : m_Branches)
+		{
+			if (BranchCurrent(branch, nowMs) && branch.m_RfHistory && RecipientControllerCurrent(branch.m_Route)) eligible.Insert(branch);
+			if (m_bClosed || m_iRevision != revision || m_RelaySink) return 0;
+		}
+		int queued;
+		for (int frame = 0; frame < frameLimit && !m_bClosed && m_iRevision == revision && !m_RelaySink && HasCommittedRfTick(nowMs); frame++)
+		{
+			int result = FanOutCheckedFrame(nowMs, deadlineMs, maxCaptureAgeMs, "game-open-rf", true, eligible);
+			if (result < 0) break;
+			consumed++;
+			queued += result;
+		}
+		return queued;
+	}
+
+	protected int FanOutCheckedFrame(int nowMs, int deadlineMs, int maxCaptureAgeMs, string rfTimebaseId, bool historicalRf,
+		array<ref RICON_MediaFanoutBranch> checkedBranches = null)
+	{
 		ref RICON_QueuedMediaBlock block = m_SourceOwner.Take(m_Source.m_iSessionEpoch, m_Source.m_iLeaseId, nowMs, this);
 		if (!block) return -1;
 		RICON_MediaCaptureEnvelope envelope = block.m_CaptureEnvelope;
@@ -724,17 +787,19 @@ class RICON_MediaFanout
 		}
 		}
 		int queued = 0;
-		foreach (RICON_MediaFanoutBranch branch : m_Branches)
+		array<ref RICON_MediaFanoutBranch> branches = checkedBranches;
+		if (!branches) branches = m_Branches;
+		foreach (RICON_MediaFanoutBranch branch : branches)
 		{
-			if (!BranchCurrent(branch, nowMs)) continue;
+			if (branch.m_bRetired || (!checkedBranches && !BranchCurrent(branch, nowMs))) continue;
 			// Require a strictly later capture bound in the shared time domain to drop same-ms ambiguity.
 			if (block.m_iCaptureLowerMs <= branch.m_iGrantedAtMs || block.m_iFirstSampleIndex < branch.m_iFirstSampleIndex) continue;
 			RICON_TemporalRfBudget rfBudget;
 			RICON_MediaRfHistoryEntry historicalEntry;
 			if (historicalRf)
 			{
-				if (!branch.m_RfHistory || !RecipientControllerCurrent(branch.m_Route)) continue;
-				historicalEntry = branch.m_RfHistory.Select(branch.m_Route, envelope, nowMs);
+				if (!branch.m_RfHistory || (!checkedBranches && !RecipientControllerCurrent(branch.m_Route))) continue;
+				historicalEntry = branch.m_RfHistory.Select(branch.m_Route, envelope, nowMs, true, branch.m_bGameRfCoverage);
 				if (!historicalEntry) continue;
 				rfBudget = historicalEntry.m_Budget;
 			}
@@ -763,15 +828,57 @@ class RICON_MediaFanout
 		return queued;
 	}
 
+	void PrimeGameVoiceRoute(RICON_MediaRpcTransport transport, RICON_MediaEgressRoute route,
+		int firstSequence, int firstSampleIndex, int deadlineMs, int nowMs)
+	{
+		if (!transport || m_bPreparingBranch || !HasCommittedRfTick(nowMs) || !BindDispatchTransport(transport)) return;
+		transport.PrimeGameVoiceRoute(this, route, firstSequence, firstSampleIndex, deadlineMs, nowMs);
+	}
+
+	int ReadGameVoiceGrantTime(RICON_MediaEgressRoute route, int nowMs)
+	{
+		if (!HasCommittedRfTick(nowMs)) return -1;
+		RICON_MediaFanoutBranch branch = FindRfBranch(route);
+		if (!branch || !BranchCurrent(branch, nowMs)) return -1;
+		return branch.m_iGrantedAtMs;
+	}
+
+	protected bool BindDispatchTransport(RICON_MediaFanoutTransport transport)
+	{
+		if (m_DispatchTransport && m_DispatchTransport != transport && RICON_MediaRpcTransport.Cast(m_DispatchTransport)) return false;
+		m_DispatchTransport = transport;
+		return true;
+	}
+
 	RICON_EMediaDispatchDecision DispatchOne(int nowMs, RICON_MediaFanoutTransport transport)
 	{
-		if (!transport || m_bPreparingBranch || m_iRevision == 0) return RICON_EMediaDispatchDecision.NOT_READY;
+		int sent;
+		return DispatchFrames(nowMs, transport, 1, null, sent);
+	}
+
+	RICON_EMediaDispatchDecision DispatchGameFrames(int nowMs, RICON_MediaRpcTransport transport, int limit, out int sent)
+	{
+		if (transport && transport.CollectsGameMediaPackets(this))
+			return DispatchFrames(nowMs, transport, Math.Min(limit, RICON_GameMediaPacket.MAX_FRAMES), transport, sent);
+		return DispatchFrames(nowMs, transport, Math.Min(limit, 1), null, sent);
+	}
+
+	protected RICON_EMediaDispatchDecision DispatchFrames(int nowMs, RICON_MediaFanoutTransport transport, int limit,
+		RICON_MediaRpcTransport packetTransport, out int sent)
+	{
+		sent = 0;
+		if (!transport || limit <= 0 || m_bPreparingBranch || m_iRevision == 0) return RICON_EMediaDispatchDecision.NOT_READY;
 		if (m_Source && m_SourceOwner && m_SourceOwner.UsesMappedCapture(m_Source) && !HasCommittedRfTick(nowMs))
 			return RICON_EMediaDispatchDecision.NOT_READY;
 		if (!CurrentSource(nowMs) || !CanReadRoutes(nowMs)) return RICON_EMediaDispatchDecision.NOT_READY;
-		if (m_DispatchTransport && m_DispatchTransport != transport && RICON_MediaRpcTransport.Cast(m_DispatchTransport))
-			return RICON_EMediaDispatchDecision.NOT_READY;
-		m_DispatchTransport = transport;
+		if (!BindDispatchTransport(transport)) return RICON_EMediaDispatchDecision.NOT_READY;
+		int expiryAtMs = nowMs;
+		if (packetTransport && m_GameControllerLifecycle)
+		{
+			// RF authorization stays on the committed tick even when a queued frame expires during that tick.
+			expiryAtMs = m_GameControllerLifecycle.ReadWireAuthorityTime(m_Lifecycle);
+			if (expiryAtMs < nowMs) return RICON_EMediaDispatchDecision.NOT_READY;
+		}
 		bool waiting;
 		for (int i = 0; i < m_Branches.Count(); i++)
 		{
@@ -779,38 +886,58 @@ class RICON_MediaFanout
 			m_iNextBranch++;
 			if (m_iNextBranch == m_Branches.Count()) m_iNextBranch = 0;
 			if (!BranchCurrent(branch, nowMs)) continue;
-			RICON_MediaEgressItem head = branch.m_Queue.ReadHead(branch.m_Route, nowMs);
+			RICON_MediaEgressItem head = branch.m_Queue.ReadHead(branch.m_Route, nowMs, expiryAtMs);
 			if (!head) continue;
 			bool historicalRf = head.m_Block.m_RfHistory != null;
 			if (historicalRf && !HasCommittedRfTick(nowMs)) return RICON_EMediaDispatchDecision.NOT_READY;
 			if (!RecipientControllerCurrent(head.m_Route)) return RICON_EMediaDispatchDecision.REFUSED;
 			m_bPreparingBranch = true;
-			bool prepared = transport.PrepareBranch(this, head, nowMs);
+			m_PreparingWireHead = head;
+			bool prepared, confirmedWithoutInstall = false;
+			if (packetTransport && packetTransport.Type() == RICON_MediaRpcTransport)
+				prepared = packetTransport.PrepareWireHead(this, head, nowMs, confirmedWithoutInstall);
+			else
+				prepared = transport.PrepareBranch(this, head, nowMs);
+			m_PreparingWireHead = null;
 			m_bPreparingBranch = false;
-			if (!CurrentSource(nowMs) || !CanReadRoutes(nowMs)) return RICON_EMediaDispatchDecision.NOT_READY;
-			if (historicalRf && !HasCommittedRfTick(nowMs)) return RICON_EMediaDispatchDecision.NOT_READY;
-			if (!BranchCurrent(branch, nowMs)) continue;
+			// The confirmed path cannot invoke install callbacks. The packet is reauthorized at send time.
+			if (!confirmedWithoutInstall)
+			{
+				if (!CurrentSource(nowMs) || !CanReadRoutes(nowMs)) return RICON_EMediaDispatchDecision.NOT_READY;
+				if (historicalRf && !HasCommittedRfTick(nowMs)) return RICON_EMediaDispatchDecision.NOT_READY;
+				if (!BranchCurrent(branch, nowMs)) continue;
+			}
 			if (!prepared) { waiting = true; continue; }
-			RICON_MediaEgressItem item = branch.m_Queue.Take(branch.m_Route, nowMs);
-			if (!item) continue;
-			if (!RecipientControllerCurrent(item.m_Route)) return RICON_EMediaDispatchDecision.REFUSED;
-			m_bSending = true;
-			bool sent = transport.Send(item);
-			m_bSending = false;
-			if (sent) return RICON_EMediaDispatchDecision.ACCEPTED;
-			return RICON_EMediaDispatchDecision.REFUSED;
+			while (sent < limit)
+			{
+				RICON_MediaEgressItem item = branch.m_Queue.Take(branch.m_Route, nowMs, expiryAtMs);
+				if (!item) break;
+				if (sent == 0 && !RecipientControllerCurrent(item.m_Route)) return RICON_EMediaDispatchDecision.REFUSED;
+				m_bSending = true;
+				bool submitted = transport.Send(item);
+				m_bSending = false;
+				if (!submitted) return RICON_EMediaDispatchDecision.REFUSED;
+				sent++;
+				// Stop at the packet boundary. The caller checks the whole packet before invoking RPC.
+				if (packetTransport && packetTransport.HasReadyGameMediaPacket()) break;
+			}
+			if (sent > 0) return RICON_EMediaDispatchDecision.ACCEPTED;
 		}
 		if (waiting) return RICON_EMediaDispatchDecision.NOT_READY;
 		return RICON_EMediaDispatchDecision.EMPTY;
 	}
 
-	protected bool RecipientControllerCurrent(RICON_MediaEgressRoute route)
+	protected bool RecipientControllerCurrent(RICON_MediaEgressRoute route, SCR_PlayerController expected = null)
 	{
-		if (!m_GameControllerLifecycle) return true;
+		if (!m_GameControllerLifecycle) return !expected;
 		if (!m_GameControllerLifecycle.MatchesLifecycle(m_Lifecycle)) return false;
 		if (RplSession.Mode() != RplMode.None)
-			return m_GameControllerLifecycle.ResolveRemoteRecipient(route.m_iListenerPlayerId, route.m_iListenerConnectionId,
-				route.m_iListenerGeneration, route.m_iListenerEntityId) != null;
+		{
+			SCR_PlayerController current = m_GameControllerLifecycle.ResolveRemoteRecipient(route.m_iListenerPlayerId,
+				route.m_iListenerConnectionId, route.m_iListenerGeneration, route.m_iListenerEntityId);
+			return current && (!expected || current == expected);
+		}
+		if (expected) return false;
 		int connectionId, generation, entityId;
 		return m_GameControllerLifecycle.ReadBoundPlayer(route.m_iListenerPlayerId, connectionId, generation, entityId)
 			&& connectionId == route.m_iListenerConnectionId && generation == route.m_iListenerGeneration
@@ -841,6 +968,7 @@ class RICON_MediaFanout
 			RetireBranch(branch, m_iLastNowMs);
 		}
 		m_Branches.Clear();
+		m_BranchesById.Clear();
 		m_iNextBranch = 0;
 	}
 }

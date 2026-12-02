@@ -1,3 +1,8 @@
+GenericEntity RICON_AtlasBench : "{BDE34407C4BCA938}Prefabs/Radios/Atlas/RICON_AtlasBench.et" {
+ coords 114 1 127
+}
+SCR_MapEntity : "{21C189074DAB7E90}Prefabs/World/DefaultWorld/MapEntity_Default.et" {
+}
 SCR_BaseGameMode : "{F3CCABDC54C9877A}Prefabs/GameModes/RICON_MixedRadioGameMode.et" {
  coords 28 0 128
 }
@@ -11,6 +16,9 @@ SCR_LoadoutManager : "{B7E5D7F4864D81C0}Prefabs/MP/Managers/Loadouts/LoadoutMana
 SCR_SpawnPoint : "{5392C4D80E4B18F8}Prefabs/MP/Spawning/SpawnPoint_FFA.et" {
  coords 112 1 128
 }
+GenericEntity RICON_FieldTablet_1 : "{A3566F7A450E14B1}PrefabsEditable/RICON/E_RICON_FieldTablet.et" {
+ coords 112 1 126
+}
 GenericEntity RICON_Pocket_1 : "{40B8B559FB29ADCA}Prefabs/Radios/RICON_DemoPocket.et" {
  coords 108 1 129
 }
@@ -23,9 +31,54 @@ GenericEntity RICON_Manpack_1 : "{44735C29D1FEA086}Prefabs/Radios/RICON_DemoManp
 GenericEntity RICON_Manpack_2 : "{44735C29D1FEA086}Prefabs/Radios/RICON_DemoManpack.et" {
  coords 109 1 132
 }
+GenericEntity RICON_Panel_PRC152A : "{1D4C9F20B87A6E35}Prefabs/Radios/RICON_PanelPRC152A.et" {
+ coords 111 1 129
+}
+GenericEntity RICON_PRC163_A : "{A632BB790AC24BAD}Prefabs/Radios/RICON_PRC163.et" {
+ coords 113 1 129
+}
+GenericEntity RICON_PRC163_DTCS_A : "{DEC731D82B214E60}Prefabs/Radios/RICON_DTCS.et" {
+ coords 113 1 130
+}
+GenericEntity RICON_PRC163_C : "{A632BB790AC24BAD}Prefabs/Radios/RICON_PRC163.et" {
+ coords 122 1 130
+}
+GenericEntity RICON_PRC163_DTCS_C : "{DEC731D82B214E60}Prefabs/Radios/RICON_DTCS.et" {
+ coords 122 1 131
+}
+GenericEntity RICON_TrainingSatellite {
+ coords 112 1 128
+ components {
+  RICON_ScenarioSatellitePairComponent "{94E354A54A2107EC}" {
+   m_sFirst "RICON_PRC163_A"
+   m_sSecond "RICON_PRC163_C"
+  }
+ }
+}
+GenericEntity RICON_Panel_RT1523 : "{A64BD21590FE378C}Prefabs/Radios/RICON_PanelRT1523.et" {
+ coords 111 1 132
+}
 Vehicle RICON_Vehicle_1 : "{FD1338A6D0E6FE85}Prefabs/Radios/RICON_DemoVehicle.et" {
  coords 112 1 150
 }
 Vehicle RICON_Vehicle_2 : "{FD1338A6D0E6FE85}Prefabs/Radios/RICON_DemoVehicle.et" {
  coords 130 1 150
+}
+GenericEntity RICON_MeshBeacon_1 : "{9C4E7A11B3020001}PrefabsEditable/RICON/E_RICON_MeshBeacon.et" {
+ coords 98 1 138
+}
+GenericEntity RICON_MeshBeacon_2 : "{9C4E7A11B3020001}PrefabsEditable/RICON/E_RICON_MeshBeacon.et" {
+ coords 104 1 138
+}
+GenericEntity RICON_Telegraph_1 : "{9C4E7A11B3020011}PrefabsEditable/RICON/E_RICON_TelegraphTerminal.et" {
+ coords 116 1 138
+}
+GenericEntity RICON_DfPost_1 : "{9C4E7A11B3020021}PrefabsEditable/RICON/E_RICON_SpectrumDfPost.et" {
+ coords 122 1 138
+}
+GenericEntity RICON_JammerZone_1 : "{BD03116B994A5FC6}PrefabsEditable/RICON/E_RICON_JammerZone.et" {
+ coords 95 1 144
+}
+GenericEntity RICON_RelayMast_1 : "{5978412DAD443AF9}PrefabsEditable/RICON/E_RICON_Relay_Mast.et" {
+ coords 126 1 144
 }

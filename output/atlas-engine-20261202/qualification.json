@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-02",
+  "package": "W11 equipment atlas",
+  "engine": "Reforger 1.9.0.42",
+  "profiles": 206,
+  "equipmentEntries": 1192,
+  "catalogPortDefinitions": 1177,
+  "sharedCrossModelTypesInAtlas": 35,
+  "sourceFilesChecked": 260,
+  "inputs": "r11/input-sha256.json",
+  "checks": {
+    "wb": {
+      "checks": 269,
+      "failures": 0,
+      "receipt": "r11-wb/receipt.json"
+    },
+    "atlas": {
+      "checks": 18,
+      "failures": 0,
+      "receipt": "r11-atlas/receipt.json"
+    },
+    "prc163": {
+      "checks": 27,
+      "failures": 0,
+      "receipt": "r11-prc163/receipt.json"
+    },
+    "factory": {
+      "checks": 27,
+      "failures": 0,
+      "receipt": "r11-factory/receipt.json"
+    },
+    "rack": {
+      "checks": 97,
+      "failures": 0,
+      "receipt": "r11-rack/receipt.json"
+    },
+    "chain": {
+      "checks": 55,
+      "failures": 0,
+      "receipt": "r11-chain/receipt.json"
+    }
+  },
+  "standalonePlayer": "player-smoke/receipt.json",
+  "screenshot": "Radio-Training-Atlas.png",
+  "bundle": "RICON-Radio-Training.zip",
+  "sha256": "57f278d018b7a8f99943d5b4849d2dbbcb6d34ae502cf01d31b3f24ee1c8f158",
+  "scope": "Local native world, inventory, scripted invocation of game action and visible UI controls, simulated equipment compatibility and previously implemented DTCS packet service. Two remote clients, JIP, physical keyboard and voice listening not qualified."
+}

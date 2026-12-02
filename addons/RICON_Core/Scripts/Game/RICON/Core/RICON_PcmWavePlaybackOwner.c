@@ -29,7 +29,7 @@ class RICON_PcmWaveClip
 }
 
 //! Finite local WAV playback. The caller serializes access and never reuses an owner ID in this process/profile.
-class RICON_PcmWavePlaybackOwner
+class RICON_PcmWavePlaybackOwner : RICON_PreparedPcmOutput
 {
 	protected int m_iEpoch, m_iOwnerId, m_iCapacity, m_iGraceMs, m_iNowMs;
 	protected int m_iClipSerial, m_iNextSampleIndex, m_iOutputFenceMs;
@@ -89,12 +89,12 @@ class RICON_PcmWavePlaybackOwner
 	}
 
 	//! A complete, contiguous clip handed off by one local RX slot with its original permits.
-	string PrepareFiniteRxClip(RICON_PcmBatch batch, array<ref RICON_MediaOutputPermit> permits,
-		RICON_LocalRxSlot slot, int nowMs, out int clipId)
+	override string PreparePcm(RICON_PcmBatch batch, array<ref RICON_MediaOutputPermit> permits,
+		RICON_LocalRxSlot slot, int nowMs, out int outputId)
 	{
-		clipId = 0;
+		outputId = 0;
 		if (!slot || !slot.IsOpen() || !permits || permits.Count() < 1 || permits.Count() > 16) return "ROUTE_REVOKED";
-		return PrepareClip(batch, nowMs, permits, clipId, true, slot);
+		return PrepareClip(batch, nowMs, permits, outputId, true, slot);
 	}
 
 	protected string PrepareClip(RICON_PcmBatch batch, int nowMs, array<ref RICON_MediaOutputPermit> permits,
@@ -268,7 +268,7 @@ class RICON_PcmWavePlaybackOwner
 		return 0;
 	}
 
-	int GetEpoch() { return m_iEpoch; }
+	override int GetEpoch() { return m_iEpoch; }
 
 	string PathForClip(int clipId)
 	{

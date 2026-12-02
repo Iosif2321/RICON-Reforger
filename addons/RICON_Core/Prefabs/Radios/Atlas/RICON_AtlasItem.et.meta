@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{A4F047F5B751B272}Prefabs/Radios/Atlas/RICON_AtlasItem.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}

@@ -1,0 +1,26 @@
+GenericEntity : "{40B8B559FB29ADCA}Prefabs/Radios/RICON_DemoPocket.et" {
+ ID "1048486FD4E8C748"
+ components {
+  ActionsManagerComponent "{508AB5952B584B2E}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A0008A}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A0008B}" { Offset 0 0.25 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00088}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
+  RICON_MeshNodeComponent "{AC30DE7E328A4013}" {
+   m_eNodeKind 0
+   m_iNativePacketRadioOrdinal 0
+   m_fNativePacketRadioWidthHz 25000
+  }
+ }
+}

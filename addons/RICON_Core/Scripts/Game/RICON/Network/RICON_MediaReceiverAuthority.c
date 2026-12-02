@@ -29,6 +29,8 @@ class RICON_MediaRxWatch
 
 class RICON_MediaNativeRxWatch : RICON_MediaRxWatch
 {
+	protected RICON_RadioRackComponent m_Rack;
+	protected int m_iRackOrdinal, m_iRackRadioRevision, m_iRackAntennaRevision;
 	protected IEntity m_Owner;
 	protected BaseRadioComponent m_Radio;
 	protected BaseTransceiver m_Transceiver;
@@ -50,6 +52,12 @@ class RICON_MediaNativeRxWatch : RICON_MediaRxWatch
 		m_Transceiver = transceiver;
 		m_bBound = true;
 		m_iIndex = index;
+		m_Rack = RICON_RadioRackComponent.Cast(owner.FindComponent(RICON_RadioRackComponent));
+		if (m_Rack)
+		{
+			m_iRackOrdinal = RICON_RadioRackComponent.Ordinal(radio, index);
+			m_Rack.RadioRevisions(m_iRackOrdinal, m_iRackRadioRevision, m_iRackAntennaRevision);
+		}
 		m_FrequencyEvent = radio.m_OnTansceiverFrequencyChangedInvoker;
 		m_PowerEvent = radio.m_OnPowerChanged;
 		m_KeyEvent = radio.m_OnEncryptionKeyChanged;
@@ -61,6 +69,22 @@ class RICON_MediaNativeRxWatch : RICON_MediaRxWatch
 
 	BaseTransceiver GetTransceiver() { return m_Transceiver; }
 	int GetIndex() { return m_iIndex; }
+
+	override int GetVersion()
+	{
+		if (m_Rack)
+		{
+			int radioRev, antennaRev;
+			m_Rack.RadioRevisions(m_iRackOrdinal, radioRev, antennaRev);
+			if (radioRev != m_iRackRadioRevision || antennaRev != m_iRackAntennaRevision)
+			{
+				m_iRackRadioRevision = radioRev;
+				m_iRackAntennaRevision = antennaRev;
+				Invalidate();
+			}
+		}
+		return super.GetVersion();
+	}
 
 	protected void OnFrequency(BaseTransceiver transceiver, int oldFrequency, int newFrequency)
 	{
@@ -78,7 +102,7 @@ class RICON_MediaNativeRxWatch : RICON_MediaRxWatch
 		if (m_Radio.GetOwner() != m_Owner || m_iIndex >= m_Radio.TransceiversCount()
 			|| m_Radio.GetTransceiver(m_iIndex) != m_Transceiver || m_Transceiver.GetRadio() != m_Radio) return false;
 		if (m_Radio.m_OnTansceiverFrequencyChangedInvoker != m_FrequencyEvent || m_Radio.m_OnPowerChanged != m_PowerEvent
-			|| m_Radio.m_OnEncryptionKeyChanged != m_KeyEvent || !m_Radio.IsPowered()) return false;
+			|| m_Radio.m_OnEncryptionKeyChanged != m_KeyEvent || !m_Radio.IsPowered() || m_Transceiver.IsMuted()) return false;
 		frequency = m_Transceiver.GetFrequency();
 		key = m_Radio.GetEncryptionKey();
 		return true;
@@ -90,6 +114,7 @@ class RICON_MediaNativeRxWatch : RICON_MediaRxWatch
 		if (m_PowerEvent) m_PowerEvent.Remove(OnPower);
 		if (m_KeyEvent) m_KeyEvent.Remove(OnKey);
 		m_FrequencyEvent = null;
+		m_Rack = null;
 		m_PowerEvent = null;
 		m_KeyEvent = null;
 		m_Transceiver = null;
@@ -352,6 +377,24 @@ class RICON_MediaReceiverAuthority
 		if (!slot || slot.m_iGeneration != generation) return false;
 		if (!BeginSlotWrite(slot, nowMs)) return false;
 		slot.m_iAdmission = 0;
+		return true;
+	}
+
+	//! Observed exclusion is idempotent for a slot with no admission.
+	bool ExcludeOpenSlot(int deviceId, int index, int generation, int nowMs)
+	{
+		if (!CanRead(m_Lifecycle, nowMs)) return false;
+		RICON_MediaRxSlot slot = m_Slots.Get(SlotKey(deviceId, index));
+		if (!slot || slot.m_iGeneration != generation) return false;
+		return slot.m_iAdmission == 0 || Invalidate(deviceId, index, generation, nowMs);
+	}
+
+	bool ObserveGeometryCut(int deviceId, int index, int generation)
+	{
+		if (!IsScope(m_Lifecycle)) return false;
+		RICON_MediaRxSlot slot = m_Slots.Get(SlotKey(deviceId, index));
+		if (!slot || slot.m_iGeneration != generation) return false;
+		slot.m_Watch.Invalidate();
 		return true;
 	}
 

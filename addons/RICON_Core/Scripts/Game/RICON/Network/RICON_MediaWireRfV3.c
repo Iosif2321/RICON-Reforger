@@ -1,3 +1,57 @@
+//! A packet for one game V3 route. The ordinary V3 body is reconstructed for each frame.
+class RICON_GameMediaPacket
+{
+	static const int MAX_FRAMES = 4;
+	static const int FRAME_VALUES = 2 + RICON_MediaWireRfV3.HEADER_VALUES + RICON_MediaPcmTestProfile.PAYLOAD_BYTES / 4;
+
+	static int Count(array<int> packet)
+	{
+		if (!packet || packet.IsEmpty() || packet.Count() % FRAME_VALUES != 0 || packet.Count() > MAX_FRAMES * FRAME_VALUES)
+			return 0;
+		return packet.Count() / FRAME_VALUES;
+	}
+
+	static bool Append(array<int> packet, int sequence, int firstSample, array<int> body)
+	{
+		if (!CanAppend(packet)
+			|| !body || body.Count() != RICON_MediaWireRfV3.MAX_BODY_VALUES || body[0] != RICON_MediaPcmTestProfile.FRAME_SAMPLES
+			|| !RICON_MediaWireV1.ValidRange(sequence, firstSample, body[0])) return false;
+		int header = RICON_MediaWireRfV3.HEADER_VALUES;
+		for (int index = header; index < body.Count(); index++)
+			if (body[index] < 0 || body[index] > 255) return false;
+		packet.Insert(sequence);
+		packet.Insert(firstSample);
+		for (int field = 0; field < header; field++) packet.Insert(body[field]);
+		for (int byteIndex = header; byteIndex < body.Count(); byteIndex += 4)
+			packet.Insert(RICON_MediaPcmTestProfile.PackWord(body, byteIndex));
+		return true;
+	}
+
+	static bool CanAppend(array<int> packet)
+	{
+		return packet && packet.Count() % FRAME_VALUES == 0 && packet.Count() < MAX_FRAMES * FRAME_VALUES;
+	}
+
+	static array<int> Read(array<int> packet, int frame, out int sequence, out int firstSample)
+	{
+		sequence = -1;
+		firstSample = -1;
+		if (frame < 0 || frame >= Count(packet)) return null;
+		int offset = frame * FRAME_VALUES;
+		sequence = packet[offset];
+		firstSample = packet[offset + 1];
+		int header = RICON_MediaWireRfV3.HEADER_VALUES;
+		if (packet[offset + 2] != RICON_MediaPcmTestProfile.FRAME_SAMPLES
+			|| !RICON_MediaWireV1.ValidRange(sequence, firstSample, packet[offset + 2])) return null;
+		array<int> body = {};
+		body.Reserve(RICON_MediaWireRfV3.MAX_BODY_VALUES);
+		for (int index = offset + 2; index < offset + 2 + header; index++) body.Insert(packet[index]);
+		for (int word = offset + 2 + header; word < offset + FRAME_VALUES; word++)
+			RICON_MediaPcmTestProfile.AppendWordBytes(packet[word], body);
+		return body;
+	}
+}
+
 //! A qualified capture envelope and one completed RF interval, on the route's negotiated timebase.
 class RICON_MediaWireRfV3
 {
@@ -38,11 +92,41 @@ class RICON_MediaWireRfV3
 		int count = block.m_Bytes.Count();
 		if (count < 1 || count > RICON_MediaWireV1.MAX_PAYLOAD_BYTES) return null;
 
+		array<int> body = {};
+		body.Reserve(HEADER_VALUES + count);
+		AppendHeader(body, block);
+		foreach (int value : block.m_Bytes)
+		{
+			if (value < 0 || value > 255) return null;
+			body.Insert(value);
+		}
+		return body;
+	}
+
+	//! The owner RPC uses the same header and sample layout without building an unpacked V3 body.
+	static bool AppendPackedFrame(array<int> packet, RICON_MediaEgressItem item, string timebaseId)
+	{
+		if (!RICON_GameMediaPacket.CanAppend(packet) || !Matches(item, timebaseId)) return false;
+		RICON_QueuedMediaBlock block = item.m_Block;
+		if (!block.m_Bytes || block.m_Bytes.Count() != RICON_MediaPcmTestProfile.PAYLOAD_BYTES
+			|| block.m_iSampleCount != RICON_MediaPcmTestProfile.FRAME_SAMPLES) return false;
+		foreach (int value : block.m_Bytes)
+		{
+			if (value < 0 || value > 255) return false;
+		}
+		packet.Insert(block.m_iSequence);
+		packet.Insert(block.m_iFirstSampleIndex);
+		AppendHeader(packet, block);
+		for (int offset = 0; offset < block.m_Bytes.Count(); offset += 4)
+			packet.Insert(RICON_MediaPcmTestProfile.PackWord(block.m_Bytes, offset));
+		return true;
+	}
+
+	protected static void AppendHeader(array<int> body, RICON_QueuedMediaBlock block)
+	{
 		RICON_MediaCaptureEnvelope envelope = block.m_CaptureEnvelope;
 		RICON_MediaRfHistoryEntry history = block.m_RfHistory;
 		RICON_TemporalRfBudget budget = history.m_Budget;
-		array<int> body = {};
-		body.Reserve(HEADER_VALUES + count);
 		body.Insert(block.m_iSampleCount);
 		body.Insert(budget.m_iLinkId);
 		body.Insert(budget.m_iTickMs);
@@ -59,12 +143,6 @@ class RICON_MediaWireRfV3
 		body.Insert(history.m_iValidFromMs);
 		body.Insert(history.m_iValidUntilMs);
 		body.Insert(envelope.m_iMappingRevision);
-		foreach (int value : block.m_Bytes)
-		{
-			if (value < 0 || value > 255) return null;
-			body.Insert(value);
-		}
-		return body;
 	}
 
 	//! The receiver attaches its admitted stream and timebase after successful decoding.

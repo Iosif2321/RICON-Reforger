@@ -1,0 +1,23 @@
+GenericEntity {
+ ID "39B174AFA5D34787"
+ components {
+  ActionsManagerComponent "{E26A17C070A00061}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A00062}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A00063}" { Offset 0 0.25 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00060}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
+  RplComponent "{E26A17C070A00065}" {}
+  RICON_RadioModuleItemComponent "{DA40BA84103D4574}" {}
+ }
+}

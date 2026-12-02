@@ -1,6 +1,23 @@
 GenericEntity : "{ABA12EC2F6D0F778}Prefabs/Props/Military/Compositions/USSR/RadioStation_USSR.et" {
  ID "989C83624C21E088"
  components {
+  ActionsManagerComponent "{5CB6D5B110622410}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A0003A}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A0003B}" { Offset 0 1 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00038}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
+  RICON_RadioRackComponent "{B8C9E7E4CF914BF2}" {}
   SCR_EditableEntityComponent "{A0907FF20D0FDA62}" : "{996046FE206C699A}Prefabs/Editor/Components/Default_SCR_EditableEntityComponent.ct" {
    m_UIInfo SCR_EditableEntityUIInfo "{B2328FD9406A944E}" {
     Name "RICON Relay - Field Radio Station"
@@ -9,7 +26,7 @@ GenericEntity : "{ABA12EC2F6D0F778}Prefabs/Props/Military/Compositions/USSR/Radi
   RICON_RelayStationComponent "{1F31F5A12B782C06}" {}
   BaseRadioComponent "{FBF9747C900DFF74}" {
    "Turned on" 1
-   "Encryption key" "RICON_TRAINING"
+   "Encryption key" ""
    Transceivers {
     RadioTransceiver "{1FC43E3CE819E383}" {
      ChannelFrequency 38000
@@ -24,7 +41,6 @@ GenericEntity : "{ABA12EC2F6D0F778}Prefabs/Props/Military/Compositions/USSR/Radi
      "Frequency resolution" 25
     }
     RelayTransceiver "{CC668DD84D7FB1CB}" {
-     "Any frequency" 0
      ChannelFrequency 38000
      "Transmitting Range" 1500
      "Min tunable frequency" 30000

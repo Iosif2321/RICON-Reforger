@@ -63,6 +63,8 @@ class RICON_MediaWirePublication
 		return nowMs >= entry.m_iAckDeadlineMs;
 	}
 
+	bool HasInstall(RICON_MediaEgressRoute route) { return FindExact(route) != null; }
+
 	//! Expiration does not revoke a grant by itself. The caller publishes the exact revoke separately.
 	bool ReadExpired(int nowMs, array<ref RICON_MediaEgressRoute> routes)
 	{
@@ -91,6 +93,22 @@ class RICON_MediaWirePublication
 		RICON_MediaWirePublicationEntry entry = FindExact(route);
 		if (!entry || !ValidCutover(sequence, firstSampleIndex) || !ValidTime(nowMs)) return false;
 		return entry.m_bConfirmed && sequence >= entry.m_iFirstSequence && firstSampleIndex >= entry.m_iFirstSampleIndex;
+	}
+
+	bool CanSendPacket(RICON_MediaEgressRoute route, array<ref RICON_MediaEgressItem> items, int firstSampleIndex, int nowMs)
+	{
+		if (!items || items.IsEmpty() || items.Count() > RICON_GameMediaPacket.MAX_FRAMES || !ValidTime(nowMs)) return false;
+		RICON_MediaWirePublicationEntry entry = FindExact(route);
+		if (!entry || !entry.m_bConfirmed) return false;
+		int sampleFloor = Math.Max(firstSampleIndex, entry.m_iFirstSampleIndex);
+		foreach (RICON_MediaEgressItem item : items)
+		{
+			if (!item || !item.m_Block || !route.Same(item.m_Route) || nowMs >= item.m_iDeadlineMs) return false;
+			int sequence = item.m_Block.m_iSequence;
+			int sample = item.m_Block.m_iFirstSampleIndex;
+			if (!ValidCutover(sequence, sample) || sequence < entry.m_iFirstSequence || sample < sampleFloor) return false;
+		}
+		return true;
 	}
 
 	int Revoke(RICON_MediaEgressRoute route, int nowMs)

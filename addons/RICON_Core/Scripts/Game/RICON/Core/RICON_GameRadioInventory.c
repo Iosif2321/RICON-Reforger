@@ -153,6 +153,20 @@ class RICON_GameRadioInventory
 		return SameScope();
 	}
 
+	int ObserveCarrierGeometryCut(IEntity carrier)
+	{
+		if (!carrier || !m_Receivers || m_bClosed) return 0;
+		int invalidated;
+		foreach (RICON_GameRadioInventoryRecord record : m_Records)
+		{
+			RICON_GameRadioNativeHandle handle = RICON_GameRadioNativeHandle.Cast(record.m_Observation.m_Handle);
+			if (!handle || !handle.MovesWith(carrier)) continue;
+			foreach (int index, int generation : record.m_Generations)
+				if (m_Receivers.ObserveGeometryCut(record.m_iDeviceId, index, generation)) invalidated++;
+		}
+		return invalidated;
+	}
+
 	int GetReconcileRevision()
 	{
 		if (m_bClosed || m_bBusy || m_iReconcileRevision == int.MAX) return 0;
@@ -357,18 +371,26 @@ class RICON_GameRadioInventory
 
 	protected bool SameIncarnation(RICON_GameRadioInventoryObservation a, RICON_GameRadioInventoryObservation b)
 	{
+		return a && b && SameControl(a, b) && SameRadioIdentity(a, b);
+	}
+
+	protected bool SameRadioIdentity(RICON_GameRadioInventoryObservation a, RICON_GameRadioInventoryObservation b)
+	{
 		if (!a || !b || a.m_iPlayerId != b.m_iPlayerId || a.m_iConnectionId != b.m_iConnectionId
 			|| a.m_iPlayerGeneration != b.m_iPlayerGeneration || a.m_iEntityId != b.m_iEntityId
-			|| a.m_bPowered != b.m_bPowered || a.m_iTransceiverCount != b.m_iTransceiverCount
-			|| !SameControl(a, b)) return false;
+			|| a.m_bPowered != b.m_bPowered || a.m_iTransceiverCount != b.m_iTransceiverCount) return false;
 		return m_Source.SamePhysical(a, b) && m_Source.SameLayout(a, b);
+	}
+
+	protected static bool SameControlScope(RICON_GameRadioInventoryObservation a, RICON_GameRadioInventoryObservation b)
+	{
+		return a.m_sPolicyIdentity == b.m_sPolicyIdentity && a.m_iPolicyRevision == b.m_iPolicyRevision
+			&& a.m_iNetworkId == b.m_iNetworkId && a.m_ChannelIds.Count() == b.m_ChannelIds.Count();
 	}
 
 	protected bool SameControl(RICON_GameRadioInventoryObservation a, RICON_GameRadioInventoryObservation b)
 	{
-		if (a.m_sPolicyIdentity != b.m_sPolicyIdentity || a.m_iPolicyRevision != b.m_iPolicyRevision
-			|| a.m_iNetworkId != b.m_iNetworkId || a.m_ChannelIds.Count() != b.m_ChannelIds.Count()
-			|| a.m_AllowedPairs.Count() != b.m_AllowedPairs.Count()) return false;
+		if (!SameControlScope(a, b) || a.m_AllowedPairs.Count() != b.m_AllowedPairs.Count()) return false;
 		for (int index = 0; index < a.m_ChannelIds.Count(); index++)
 			if (a.m_ChannelIds[index] != b.m_ChannelIds[index]) return false;
 		for (int pair = 0; pair < a.m_AllowedPairs.Count(); pair++)
@@ -408,6 +430,55 @@ class RICON_GameRadioInventory
 		}
 		if (!policy) return true;
 		return Current(record.m_Observation) && CatalogueMatches(record);
+	}
+
+	//! Renew only affected RX registrations while the same physical radio and control policy are current.
+	protected bool ReplaceChangedRxRegistrations(RICON_GameRadioInventoryRecord record, RICON_GameRadioInventoryObservation observation)
+	{
+		ref RICON_GameRadioInventoryObservation prior = record.m_Observation;
+		int count = record.m_Generations.Count();
+		if (!m_Source.UsesOpenRadioAdmissions() || !observation.m_bPowered || observation.m_iNetworkId <= 0
+			|| count < 2 || count != observation.m_iTransceiverCount || count != record.m_WatchVersions.Count()
+			|| !SameControlScope(prior, observation) || !SameRadioIdentity(prior, observation)
+			|| !Current(observation) || !CatalogueMatches(record)) return false;
+		array<int> changed = {};
+		for (int slot = 0; slot < count; slot++)
+		{
+			int version = m_Receivers.ReadRegistrationVersion(record.m_iDeviceId, slot, record.m_Generations[slot]);
+			if (version <= 0 || m_bClosed || !SameScope()) return false;
+			if (version != record.m_WatchVersions[slot] || prior.m_ChannelIds[slot] != observation.m_ChannelIds[slot])
+				changed.Insert(slot);
+		}
+		if (changed.IsEmpty() || changed.Count() == count) return false;
+		foreach (int index : changed)
+		{
+			int nowMs = FreshNow();
+			// Core leases are device-scoped. Keep the full teardown for an active transmitter.
+			if (nowMs < 0 || m_bClosed || m_Lifecycle.HasActiveDeviceLease(record.m_iDeviceId, nowMs)) return false;
+			if (!m_Receivers.Unregister(record.m_iDeviceId, index, record.m_Generations[index], nowMs)
+				|| !Current(observation)) return false;
+		}
+		if (!SameControl(prior, observation))
+		{
+			int catalogueNow = FreshNow();
+			if (catalogueNow < 0 || m_bClosed) return false;
+			RICON_LifecycleResult result = m_Lifecycle.UpdateIdleCarriedChannels(catalogueNow, m_iEpoch,
+				CarriedDevice(record.m_iDeviceId, prior), observation.m_AllowedPairs);
+			if (!ConsumeHeld(result) || result.m_eResultCode != RICON_ELifecycleResult.OK || !Current(observation)) return false;
+		}
+		foreach (int index : changed)
+		{
+			int nowMs = FreshNow();
+			if (nowMs < 0 || m_bClosed || m_Lifecycle.HasActiveDeviceLease(record.m_iDeviceId, nowMs)) return false;
+			int generation = m_Source.Register(record.m_iDeviceId, index, observation, nowMs);
+			if (generation <= 0 || !Current(observation)) return false;
+			int version = m_Receivers.ReadRegistrationVersion(record.m_iDeviceId, index, generation);
+			if (version <= 0 || m_bClosed || !SameScope()) return false;
+			record.m_Generations[index] = generation;
+			record.m_WatchVersions[index] = version;
+		}
+		record.m_Observation = observation.CloneObservation();
+		return RegistrationsCurrent(record);
 	}
 
 	protected int FindObservation(array<ref RICON_GameRadioInventoryObservation> rows, RICON_GameRadioInventoryObservation expected)
@@ -460,6 +531,7 @@ class RICON_GameRadioInventory
 			bool same = match >= 0 && SameIncarnation(held.m_Observation, snapshot[match]);
 			if (m_bClosed || !SameScope()) return "CLOSED";
 			if (same && Current(held.m_Observation) && RegistrationsCurrent(held)) continue;
+			if (match >= 0 && !m_bClosed && SameScope() && ReplaceChangedRxRegistrations(held, snapshot[match])) continue;
 			if (!Retire(held)) return "CONSUME_FAILED";
 			if (m_bClosed || !SameScope()) return "CLOSED";
 		}
@@ -506,9 +578,13 @@ class RICON_GameRadioInventory
 			int tune = m_Source.ReadOpenRadioTune(observation, index);
 			if (tune < 0) return false;
 			tunes.Insert(tune);
-			if (tune == 0) continue;
 			int nowMs = FreshNow();
 			if (m_bClosed || nowMs < 0) return false;
+			if (tune == 0)
+			{
+				if (!m_Receivers.ExcludeOpenSlot(record.m_iDeviceId, index, generation, nowMs)) return false;
+				continue;
+			}
 			int channel = observation.m_ChannelIds[index];
 			if (m_Receivers.ReadOpenEndpointAdmission(record.m_iDeviceId, index, generation, observation.m_iNetworkId, channel, tune, nowMs) > 0)
 				continue;
@@ -560,13 +636,7 @@ class RICON_GameRadioInventory
 		if (highWater >= int.MAX) return RememberFailure(observation, "RESOURCE_LIMIT");
 		RICON_GameRadioInventoryRecord record = new RICON_GameRadioInventoryRecord();
 		record.m_Observation = observation.CloneObservation();
-		RICON_LifecycleDevice device = new RICON_LifecycleDevice();
-		device.m_iDeviceId = highWater + 1;
-		device.m_eKind = RICON_EDeviceKind.CARRIED;
-		device.m_iOwnerPlayerId = observation.m_iPlayerId;
-		device.m_bPowered = observation.m_bPowered;
-		foreach (RICON_LifecycleCatalogPair pair : observation.m_AllowedPairs)
-			device.m_aAllowed.Insert(new RICON_LifecycleCatalogPair(pair.m_iNetworkTypeId, pair.m_iChannelId));
+		RICON_LifecycleDevice device = CarriedDevice(highWater + 1, observation);
 		RICON_LifecycleResult result = m_Lifecycle.AddDevice(nowMs, m_iEpoch, device);
 		if (result && result.m_eResultCode == RICON_ELifecycleResult.OK) record.m_iDeviceId = device.m_iDeviceId;
 		bool consumed = ConsumeHeld(result);
@@ -601,6 +671,18 @@ class RICON_GameRadioInventory
 		}
 		m_Records.Insert(record);
 		return "OK";
+	}
+
+	protected static RICON_LifecycleDevice CarriedDevice(int deviceId, RICON_GameRadioInventoryObservation observation)
+	{
+		RICON_LifecycleDevice device = new RICON_LifecycleDevice();
+		device.m_iDeviceId = deviceId;
+		device.m_eKind = RICON_EDeviceKind.CARRIED;
+		device.m_iOwnerPlayerId = observation.m_iPlayerId;
+		device.m_bPowered = observation.m_bPowered;
+		foreach (RICON_LifecycleCatalogPair pair : observation.m_AllowedPairs)
+			device.m_aAllowed.Insert(new RICON_LifecycleCatalogPair(pair.m_iNetworkTypeId, pair.m_iChannelId));
+		return device;
 	}
 
 	protected string RememberFailure(RICON_GameRadioInventoryObservation observation, string reason)
@@ -663,6 +745,17 @@ class RICON_GameRadioNativeHandle : RICON_GameRadioInventoryHandle
 	protected bool m_bControlCaptured;
 	protected bool m_bPowered, m_bReady;
 
+	bool MovesWith(IEntity carrier)
+	{
+		if (!carrier) return false;
+		if (carrier == m_Entity || carrier == m_Item) return true;
+		if (!m_Entity || m_Entity.IsDeleted()) return false;
+		CompartmentAccessComponent access = CompartmentAccessComponent.Cast(m_Entity.FindComponent(CompartmentAccessComponent));
+		if (!access) return false;
+		BaseCompartmentSlot seat = access.GetCompartment();
+		return seat && seat.GetOccupant() == m_Entity && seat.GetVehicle() == carrier;
+	}
+
 	bool Capture(BaseRadioComponent radio, IEntity item, IEntity entity, SCR_InventoryStorageManagerComponent inventory,
 		bool controlPolicy = false, BaseCompartmentSlot driverSeat = null)
 	{
@@ -671,7 +764,7 @@ class RICON_GameRadioNativeHandle : RICON_GameRadioInventoryHandle
 		if (driverSeat)
 		{
 			BaseCompartmentSlot currentSeat;
-			if (RICON_GameRadioEquipment.ReadDriverRadio(entity, currentSeat) != radio || currentSeat != driverSeat) return false;
+			if (RICON_GameRadioEquipment.ReadVehicleCrewRadio(entity, currentSeat, true) != radio || currentSeat != driverSeat) return false;
 		}
 		else if (!inventory || inventory.GetOwner() != entity || !inventory.Contains(item)) return false;
 		int count = radio.TransceiversCount();
@@ -688,6 +781,7 @@ class RICON_GameRadioNativeHandle : RICON_GameRadioInventoryHandle
 				{
 					tune = transceiver.GetFrequency();
 					if (tune <= 0) return false;
+					if (!RICON_RadioRackComponent.NativeSlotAvailable(radio, index, 25000)) tune = 0;
 				}
 				m_RawTunes.Insert(tune);
 			}
@@ -707,6 +801,11 @@ class RICON_GameRadioNativeHandle : RICON_GameRadioInventoryHandle
 	}
 
 	BaseRadioComponent Radio() { return m_Radio; }
+	SCR_InventoryStorageManagerComponent CarriedInventory()
+	{
+		if (m_DriverSeat) return null;
+		return m_Inventory;
+	}
 	int TransceiverCount() { return m_Transceivers.Count(); }
 	bool Powered() { return m_bPowered; }
 	int RawTune(int index)
@@ -744,7 +843,8 @@ class RICON_GameRadioNativeHandle : RICON_GameRadioInventoryHandle
 		return true;
 	}
 
-	bool IsCurrent(RICON_GameRadioInventoryObservation observation, RICON_GameControllerLifecycle bridge, BaseWorld world)
+	bool IsCurrent(RICON_GameRadioInventoryObservation observation, RICON_GameControllerLifecycle bridge, BaseWorld world,
+		bool checkAllTunes = true)
 	{
 		if (!m_bReady || !observation || observation.m_Handle != this || !bridge || !world || world != m_World
 			|| observation.m_iTransceiverCount != m_Transceivers.Count() || observation.m_bPowered != m_bPowered
@@ -764,13 +864,21 @@ class RICON_GameRadioNativeHandle : RICON_GameRadioInventoryHandle
 		if (m_bControlCaptured)
 		{
 			if (m_Radio.GetEncryptionKey() != m_sControlKey || m_RawTunes.Count() != m_Transceivers.Count()) return false;
-			for (int tune = 0; tune < m_RawTunes.Count(); tune++)
-				if (m_RawTunes[tune] > 0 && m_Transceivers[tune].GetFrequency() != m_RawTunes[tune]) return false;
+			if (checkAllTunes)
+			{
+				for (int tune = 0; tune < m_RawTunes.Count(); tune++)
+				{
+					if (m_DriverSeat && !RadioTransceiver.Cast(m_Transceivers[tune])) continue;
+					int current = m_Transceivers[tune].GetFrequency();
+					if (!RICON_RadioRackComponent.NativeSlotAvailable(m_Radio, tune, 25000)) current = 0;
+					if (current != m_RawTunes[tune]) return false;
+				}
+			}
 		}
 		if (m_DriverSeat)
 		{
 			BaseCompartmentSlot currentSeat;
-			if (RICON_GameRadioEquipment.ReadDriverRadio(m_Entity, currentSeat) != m_Radio || currentSeat != m_DriverSeat) return false;
+			if (RICON_GameRadioEquipment.ReadVehicleCrewRadio(m_Entity, currentSeat, true) != m_Radio || currentSeat != m_DriverSeat) return false;
 		}
 		else if (m_Item.FindComponent(BaseRadioComponent) != m_Radio || !m_Inventory
 			|| m_Entity.FindComponent(SCR_InventoryStorageManagerComponent) != m_Inventory
@@ -787,23 +895,44 @@ class RICON_GameRadioOwnedRxWatch : RICON_MediaNativeRxWatch
 	protected ref RICON_GameRadioInventoryObservation m_Observation;
 	protected RICON_GameControllerLifecycle m_Bridge;
 	protected BaseWorld m_World;
+	protected SCR_InventoryStorageManagerComponent m_CarriedInventory;
+	protected ref ScriptInvokerBase<ScriptInvokerEntityAndStorageMethod> m_RemovalEvent;
 	protected bool m_bOwnershipLost;
 
 	bool BindOwned(RICON_GameRadioNativeHandle handle, int index, RICON_GameRadioInventoryObservation observation,
 		RICON_GameControllerLifecycle bridge, BaseWorld world)
 	{
-		if (!handle || !observation || !bridge || !world || !Bind(handle.Radio(), index)) return false;
+		if (!handle || !observation || !bridge || !world) return false;
+		SCR_InventoryStorageManagerComponent inventory = handle.CarriedInventory();
+		if (inventory && !inventory.m_OnItemRemovedInvoker) return false;
+		if (!Bind(handle.Radio(), index)) return false;
 		m_Observation = observation.CloneObservation();
 		m_Bridge = bridge;
 		m_World = world;
+		m_CarriedInventory = inventory;
+		if (inventory)
+		{
+			m_RemovalEvent = inventory.m_OnItemRemovedInvoker;
+			m_RemovalEvent.Insert(OnCarriedItemRemoved);
+		}
 		return true;
+	}
+
+	protected void OnCarriedItemRemoved(IEntity item, BaseInventoryStorageComponent storageOwner)
+	{
+		// The same item can be restored before the next RF poll reads the inventory.
+		if (!m_bOwnershipLost && item && m_Radio && item == m_Radio.GetOwner()
+			&& m_CarriedInventory && !m_CarriedInventory.Contains(item))
+			m_bOwnershipLost = true;
 	}
 
 	override int GetVersion()
 	{
 		if (!m_Observation || m_bOwnershipLost) return int.MAX;
 		RICON_GameRadioNativeHandle handle = RICON_GameRadioNativeHandle.Cast(m_Observation.m_Handle);
-		if (!handle || !handle.IsCurrent(m_Observation, m_Bridge, m_World))
+		// The inherited watch tracks tuning and readback for this exact transceiver.
+		if (!handle || !handle.IsCurrent(m_Observation, m_Bridge, m_World, false)
+			|| (m_CarriedInventory && m_CarriedInventory.m_OnItemRemovedInvoker != m_RemovalEvent))
 		{
 			m_bOwnershipLost = true;
 			return int.MAX;
@@ -813,6 +942,9 @@ class RICON_GameRadioOwnedRxWatch : RICON_MediaNativeRxWatch
 
 	override void Stop()
 	{
+		if (m_RemovalEvent) m_RemovalEvent.Remove(OnCarriedItemRemoved);
+		m_RemovalEvent = null;
+		m_CarriedInventory = null;
 		m_Observation = null;
 		m_Bridge = null;
 		m_World = null;
@@ -918,7 +1050,7 @@ class RICON_GameRadioNativeInventorySource : RICON_GameRadioInventorySource
 			IEntity vehicle;
 			if (m_bIncludeDriverRadio)
 			{
-				BaseRadioComponent installed = RICON_GameRadioEquipment.ReadDriverRadio(entity, driverSeat);
+				BaseRadioComponent installed = RICON_GameRadioEquipment.ReadVehicleCrewRadio(entity, driverSeat, true);
 				if (installed)
 				{
 					vehicle = installed.GetOwner();
@@ -1031,6 +1163,11 @@ class RICON_GameRadioNativeInventorySource : RICON_GameRadioInventorySource
 		RICON_GameRadioNativeHandle handle = RICON_GameRadioNativeHandle.Cast(observation.m_Handle);
 		if (!handle) return -1;
 		if (!handle.MatchesKey("")) return 0;
+		BaseRadioComponent radio = handle.Radio();
+		if (!radio || index < 0 || index >= radio.TransceiversCount()) return -1;
+		BaseTransceiver transceiver = radio.GetTransceiver(index);
+		if (!transceiver) return -1;
+		if (transceiver.IsMuted()) return 0;
 		int tune = handle.RawTune(index);
 		if (tune == 0 && index >= 0 && index < observation.m_ChannelIds.Count() && observation.m_ChannelIds[index] == 0) return 0;
 		if (tune <= 0) return -1;

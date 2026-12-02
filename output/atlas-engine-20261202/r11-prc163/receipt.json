@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "exit": 1,
+  "stoppedAfterWorldMarker": true,
+  "scriptErrors": [],
+  "result": [
+    "21:43:40.013 SCRIPT       : [RICON_RADIO_RACK_WORLD] check=27 ok=1 label=player_panel_detach_denies_next_satellite_check",
+    "21:43:40.021 SCRIPT       : [RICON_RADIO_RACK_WORLD] checks=27 failures=0",
+    "21:43:40.021 SCRIPT       : [RICON_RADIO_RACK_WORLD] done: PASS"
+  ]
+}

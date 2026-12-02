@@ -1,0 +1,124 @@
+# token|Название позиции|Семейство|Ассортимент через пробел|Опора (пусто: только вариант игрового проектирования)
+ant|Антенный тракт|RF|~whip ~remote|
+antenna|Бортовая антенна|RF|~mobileant ~feed|
+rfport|Радиопорт|RF|~whip ~feed|
+ant2|Антенна второго тракта|RF|~whip2|
+audio|Аудио оператора|AUDIO|~headset ~ptt|
+headset|Гарнитура|AUDIO|~headset|
+handset|Трубка оператора|AUDIO|~handset|
+mic|Микрофон|AUDIO|~mic|
+phones|Выход для наушников|AUDIO|~phones|
+ptt|Выносная кнопка передачи|AUDIO|~ptt|
+batt|Съёмное питание|PWR|~battery|
+power|Питающая позиция|PWR|~supply|
+pwrPort|Питание узла|PWR|~supply|
+dc|Питание от носителя|PWR|~dc|
+mount|Механическое крепление|KIT|~bracket|
+clip|Крепление на снаряжении|KIT|~clip|
+frame|Рама ранца|KIT|~frame|
+pouch|Чехол станции|KIT|~pouch|
+carry|Переноска|KIT|~carry|
+case|Транспортный кейс|KIT|~case|
+straps|Ременная оснастка|KIT|~straps|
+cover|Защитная крышка панели|KIT|~cover|
+stand|Настольная установка|KIT|~stand|
+bag|Сумка станции|KIT|~bag|
+rack|Стоечное место|KIT|~rack|
+terminal|Терминал оператора|DATA|~terminal|
+data|Порт данных|DATA|~cable|
+ethernet|Сетевая линия|DATA|~ethernet|
+video|Выход для экрана|DATA|~screen|
+panel|Выносная панель|CTRL|~panel|
+control|Место управления|CTRL|~panel|
+module|Место сменного блока|MOD|~unit|
+radioModule|Съёмный игровой радиоблок|MOD|~unit|
+remoteRF|Наружный радиоблок|RF|~rfhead|
+record|Неуточнённые принадлежности|KIT||gap
+amp|Бортовой усилитель|MOD|~amp|
+amp2|Усилитель второго тракта|MOD|~amp2|
+kitpack|Комплект для спешивания|KIT|~carry|
+host|Посадочное место переносной станции|MOD|~portable|
+rt|Первый приёмопередатчик|MOD|~sinrt|sin
+rt2|Второй приёмопередатчик|MOD|~sinrt|sin
+key|Телеграфный ключ|CTRL|~key|
+ant68|Антенна или семейный переходник|RF|~whip a68|68
+ant77|Антенна первого тракта|RF|at892 ab591|77
+ant25|Антенная оснастка|RF|at892 ab591|25
+h77|Трубка приёмопередатчика|AUDIO|h189 us-h250|77
+h25|Трубка комплекта|AUDIO|h189|25
+box77|Батарейный ящик|PWR|cy2562|77
+bag77|Сумка принадлежностей|KIT|cw503|77
+va148|Посадка в бортовой адаптер|KIT|vaa|vaa
+dock148|Адаптер первого места|MOD|vaa|vaa
+dock148b|Адаптер второго места|MOD|vaa|vaa
+tray6352|Опорная рама|KIT|mt6352|vaa
+mission167|Сменный модуль|MOD|kiv-335a|kiv
+power152|Батарея или питающий адаптер|PWR|battery7 pai|pai bat7
+ic-marine-audio|Внешний микрофон|AUDIO|hm165 hm228|m94
+ic-marine-batt|Батарея станции|PWR|bp306|m94
+ic-marine-kit|Зарядное место, отдельно|KIT|bc251|m94
+hm243|Пульт-микрофон|AUDIO|hm243|hm243
+ic-handmic|Микрофон с динамиком|AUDIO|hm222 hm222h|f52 f34
+ic-batt|Съёмная батарея|PWR|~battery|
+tw950bat|Аккумулятор радиоблока|PWR|tw1450|tw
+twcharge|Принадлежности зарядки|KIT|tw1460|tw
+bp260|Бортовое питание|PWR|bp260|A458
+clansamp|Добавочный блок|MOD|clamamp|A558
+ws19ctrl|Пульт экипажа|CTRL|mk2|A459
+bb451|Кассета питания|PWR|bb451|A559
+case3700|Кейс|KIT|cy3700|A559
+o2|Выносная головка|CTRL|o2|A636
+arcctrl|Пульт управления|CTRL|arc12561 arc12719|U40
+ic905rf|Наружный радиоблок|RF|ic905head|905
+codanctrl|Выносное управление|CTRL|~handcontrol ~console ~panel|C43
+rkwifi|Служебная позиция стойки|MOD|rk-wifi|game
+rkmulti|Служебная позиция стойки|MOD|rk-wifi rk-ethernet rk-fiber rk-optical rk-satellite|game
+aud160|Лёгкая трубка|AUDIO|h250|160
+ant160|Антенная оснастка|RF|oe505|160
+data160|Кабель данных|DATA|usb160|160
+power160|Батарейный отсек|PWR|box160|160
+ctrl160|Выносной пульт|CTRL|kdu160|160
+mic9700|Ручной микрофон|AUDIO|hm219|9700
+spk9700|Внешний динамик|AUDIO|sp41|9700
+mic5400|Ручной микрофон|AUDIO|hm220 hm221|f54
+mic5300|Рабочее аудио|AUDIO|hm152t sm26|fr53
+power705|Аккумулятор|PWR|bp272|705
+mbbat|Сменная батарея|PWR|mbatt|mbbat
+mbcharge|Зарядный пост, отдельно|KIT|mb-chg|mbbat
+cvaslot|Корзина съёмной станции|MOD|cva113|cva
+ru123p|Блок питания корпуса|PWR|bp13 bp26|ru123
+codanh|Трубка или ручной пульт|AUDIO|codan250 codan2320|6110
+codanbm|Выносное рабочее место|CTRL|codan2320 codan2330 codan2340|6120
+audio1000|Выносной микрофон|AUDIO|hm168 hm158|f1000
+batt1000|Питающая позиция|PWR|bp279|f1000
+charge1000|Отдельное место зарядки|KIT|bc213|f1000
+rxbat|Источник приёмника|PWR|bp287 bp293|r30 r15
+rxcharge|Зарядный пост, отдельно|KIT|bc223|r30 r15
+isat-audio|Внешнее аудио|AUDIO|hm222h|isat
+isat-batt|Батарея станции|PWR|bp300|isat
+isat-charge|Отдельная зарядка|KIT|bc241|isat
+fr5audio|Ручной микрофон|AUDIO|hm152|fr5
+fr5unit|Канальная кассета|MOD|urfr5|fr5
+hr10mic|Тангента поста|AUDIO|sm16|hr10
+dr-interface|Интерфейсная оснастка|DATA|hri200|dr2x
+section104|Присоединяемая секция|MOD|am6874|pr104
+batt104|Питающий бокс|PWR|cy7541|pr104
+prrptt|Сменный блок PTT|AUDIO|prr-single prr-dual|prr
+mpuptt|Пульт звука и передачи|AUDIO|mpu-ptt|mpu
+nwterminal|Терминал оператора|DATA|nw-eud|nw
+bat158|Источники по ведомости|PWR|bb2590 ba5590|m158
+bat162|Отсек питания|PWR|box162|m162
+charge162|Внешнее зарядное место|KIT|chg162|m162
+audio162|Аудио оператора|AUDIO|lapel162|m162
+bat68|Питание семейства PRC-68|PWR|ba5588|68bat
+audio113|Ручная трубка|AUDIO|us-h250|113
+case113|Съёмное питание|PWR|case113|113
+case132|Съёмный батарейный корпус|PWR|case132|132
+charge153|Внешнее зарядное оснащение|KIT|charge153|153
+r148power|Съёмный отсек питания|PWR|r148box|r148
+r148op|Оснастка оператора|AUDIO|r148audio|r148
+m3ctrl|Выносной пульт кабины|CTRL|gb6500|m3ar
+antenna137|Антенная оснастка исполнения F|RF|~longwire|137f
+r107body|Ранцевый корпус с питанием|PWR|r107frame|r107
+vrmount|Бортовая рама|KIT|ks5100|vrframe
+r168panel|Удалённое управление|CTRL|~panel|C42

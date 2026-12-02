@@ -1,0 +1,9 @@
+MetaFileClass {
+	Name "{B8B7CA10EB894B40}Prefabs/RICON_Portable/RICON_TestRackModule.et"
+	Configurations {
+		EntityTemplateResourceClass PC {
+		}
+		EntityTemplateResourceClass HEADLESS : PC {
+		}
+	}
+}

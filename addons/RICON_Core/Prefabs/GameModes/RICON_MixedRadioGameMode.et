@@ -5,6 +5,7 @@ SCR_BaseGameMode : "{CF216D5BDD2B40F0}Prefabs/GameModes/RICON_GameRadioControl.e
    m_iInventoryNetworkId 1
    m_bInventoryOpenRadioAdmissions 1
    m_bInventoryMixedEquipment 1
+   m_bManageInGameVoice 1
    m_iMixedRadioTuneKHz 38000
   }
  }

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "_comment": {
+    "file": "Серверный каталог mobile для переносных станций и техники. На него ссылаются modules.allowed и racks.slots.allowed для стоек с catalog: mobile. Поместите в профиль сервера.",
+    "moduleCatalog": "Объявите каждый тип один раз под уникальным id. kind задаёт antenna, battery, radio, gateway, terminal или ew. Поле socket обозначает совместимый разъём.",
+    "terminal": "Служба данной станции. Для DTCS задаются outputMedium satellite, capacityBps и delayMs. Доставка требует действующих модулей на обоих концах.",
+    "values": "Условные параметры для игрового стенда. У antenna minMHz и maxMHz задают полосу, gainDb — поправку к базовому усилению. У battery capacityWh задаёт номинальную ёмкость, фактический заряд хранится у экземпляра батареи.",
+    "radio": "minMHz и maxMHz задают диапазон штатного радиотракта, txPowerDbm — расчётную мощность, rxSensitivityDbm — расчётный порог чувствительности. Фактическую частоту определяет слот станции.",
+    "gateway": "Для входа radio задайте выход ethernet, fiber, wifi, optical или satellite, ёмкость capacityBps в бит/с и задержку delayMs в мс. Это профиль служебных игровых данных.",
+    "ew": "Съёмный блок отдельной роли РЭП. Тип описывается id, kind и socket. Состояние роли меняется отдельным серверным вызовом на допустимом носителе."
+  },
+  "moduleCatalog": [
+    {"id": "prc163.dtcs", "kind": "terminal", "socket": "prc163.mission", "outputMedium": "satellite", "capacityBps": 16000, "delayMs": 120},
+    {"id": "pocket.demo.whip", "kind": "antenna", "socket": "pocket.antenna", "minMHz": 37.95, "maxMHz": 38.05, "gainDb": 0},
+    {"id": "pocket.demo.wide", "kind": "antenna", "socket": "pocket.antenna", "minMHz": 37.9, "maxMHz": 38.3, "gainDb": 1.5},
+    {"id": "pocket.demo.battery", "kind": "battery", "socket": "pocket.battery", "capacityWh": 8},
+    {"id": "pocket.demo.battery_extended", "kind": "battery", "socket": "pocket.battery", "capacityWh": 12},
+    {"id": "manpack.demo.whip", "kind": "antenna", "socket": "manpack.antenna", "minMHz": 37.9, "maxMHz": 38.3, "gainDb": 0},
+    {"id": "manpack.demo.remote", "kind": "antenna", "socket": "manpack.antenna", "minMHz": 37, "maxMHz": 39, "gainDb": 2},
+    {"id": "manpack.demo.battery", "kind": "battery", "socket": "manpack.battery", "capacityWh": 20},
+    {"id": "manpack.demo.battery_extended", "kind": "battery", "socket": "manpack.battery", "capacityWh": 32},
+    {"id": "rack.uaz.radio", "kind": "radio", "socket": "uaz.radio", "minMHz": 32, "maxMHz": 68, "txPowerDbm": 37, "rxSensitivityDbm": -114},
+    {"id": "rack.uaz.antenna", "kind": "antenna", "socket": "uaz.antenna", "minMHz": 32, "maxMHz": 68, "gainDb": 1},
+    {"id": "rack.service.ethernet", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "ethernet", "capacityBps": 64000, "delayMs": 4},
+    {"id": "rack.service.wifi", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "wifi", "capacityBps": 64000, "delayMs": 12},
+    {"id": "rack.manpack.fiber", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "fiber", "capacityBps": 64000, "delayMs": 4},
+    {"id": "rack.manpack.optical", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "optical", "capacityBps": 64000, "delayMs": 12},
+    {"id": "rack.service.satellite", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "satellite", "capacityBps": 16000, "delayMs": 120},
+    {"id": "rack.pocket.ew", "kind": "ew", "socket": "pocket.ew"},
+    {"id": "rack.manpack.ew", "kind": "ew", "socket": "manpack.ew"},
+    {"id": "rack.vehicle.ew", "kind": "ew", "socket": "vehicle.ew"}
+  ]
+}

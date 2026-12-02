@@ -1,9 +1,10 @@
 Vehicle : "{259EE7B78C51B624}Prefabs/Vehicles/Wheeled/UAZ469/UAZ469.et" {
  ID "68A01E476F7AD2E2"
  components {
+  RICON_RadioRackComponent "{C822C2737FED429D}" {}
+  RICON_JammerComponent "{112FCDF1052E4EB6}" { m_bRequiresRack 1 }
   BaseRadioComponent "{5AD4F813E67ECBF1}" {
    "Turned on" 1
-   "Encryption key" "RICON_TRAINING"
    Transceivers {
     IntercomTransceiver "{5AD4F813E67ECBCD}" {}
     RadioTransceiver "{3E6EF8A780334F13}" {
@@ -22,6 +23,45 @@ Vehicle : "{259EE7B78C51B624}Prefabs/Vehicles/Wheeled/UAZ469/UAZ469.et" {
     }
    }
   }
-  RICON_GameRadioEquipmentComponent "{E76F61C10A2CA3A0}" { m_eEquipment 3 }
+  RICON_GameRadioEquipmentComponent "{E76F61C10A2CA3A0}" {
+   m_eEquipment 3
+   m_bHasPowerBooster 1
+   m_fBoosterOutputWatts 50
+   m_bHasExternalArmorPhone 1
+   m_iChannelMemoryModelBanks 4
+   m_iChannelMemoryModelChannels 16
+   m_bChannelMemoryModelWritable 1
+   m_bChannelMemoryDefaultWithoutConfig 1
+  }
+  ActionsManagerComponent "{C97BE5489221AE18}" {
+   ActionContexts {
+    UserActionContext "{9C4E7A11B3020046}" {
+     ContextName "ricon_armor_phone"
+     Position PointInfo "{9C4E7A11B3020047}" {
+      PivotID "Scene_Root"
+      Offset 0 1 -1.8
+     }
+     Radius 2.5
+    }
+    UserActionContext "{5329D9ED83BC44BA}" {
+     ContextName "ricon_radio_panel"
+     Position PointInfo "{945E79F31F8548ED}" {
+      PivotID "Scene_Root"
+      Offset 0 1.1 0.55
+     }
+     Radius 2
+    }
+   }
+   additionalActions {
+    RICON_ArmorPhoneAction "{9C4E7A11B3020048}" {
+     ParentContextList {
+      "ricon_armor_phone"
+     }
+    }
+    RICON_OpenRadioPanelAction "{01F102B26D94491D}" {
+     ParentContextList { "ricon_radio_panel" }
+    }
+   }
+  }
  }
 }

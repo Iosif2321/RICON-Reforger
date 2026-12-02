@@ -15,7 +15,13 @@ class RICON_MediaStreamScope
 	ref RICON_MediaIngress m_Ingress;
 	ref RICON_MediaFanout m_DirectRoutes;
 	ref RICON_MediaCaptureAnchor m_CaptureAnchor;
+	ref RICON_MediaCaptureAnchor m_RollingSuccessor;
 	int m_iFirstSequence;
+	int m_iCaptureFirstSequence;
+	bool m_bTestCaptureSealed;
+	bool m_bRollingTestCapture;
+	bool m_bRollingSuccessorStarted;
+	int m_iRollingFrameCount;
 	bool m_bRawCaptureAccepted;
 	ref array<ref RICON_QueuedMediaBlock> m_Queue = {};
 
@@ -25,6 +31,7 @@ class RICON_MediaStreamScope
 		if (m_DirectRoutes) m_DirectRoutes.Close();
 		m_Ingress = null;
 		m_CaptureAnchor = null;
+		m_RollingSuccessor = null;
 		m_DirectRoutes = null;
 		m_Queue.Clear();
 	}
@@ -85,12 +92,14 @@ class RICON_MediaStreamOwner
 	}
 
 	//! Read the installed mapping for this exact live source without observing time or consuming PCM.
-	RICON_MediaCaptureAnchor ReadCurrentCaptureAnchor(RICON_MediaStreamBinding source, int nowMs)
+	RICON_MediaCaptureAnchor ReadCurrentCaptureAnchor(RICON_MediaStreamBinding source, int nowMs, int firstSampleIndex = -1)
 	{
 		if (!IsSourceCurrent(source, m_Lifecycle, nowMs)) return null;
 		RICON_MediaStreamScope scope = FindScope(source.m_iSessionEpoch, source.m_iLeaseId);
-		if (!scope || !scope.m_CaptureAnchor || !source.Same(scope.m_CaptureAnchor.m_Binding)) return null;
-		return scope.m_CaptureAnchor.CloneAnchor();
+		if (!scope) return null;
+		RICON_MediaCaptureAnchor anchor = CaptureAnchorForSample(scope, firstSampleIndex);
+		if (!anchor || !source.Same(anchor.m_Binding)) return null;
+		return anchor.CloneAnchor();
 	}
 
 	//! Complete detached set of admitted emissions for the specified channel. No queue is read or advanced.
@@ -286,13 +295,152 @@ class RICON_MediaStreamOwner
 	}
 
 	//! Trusted server control installs one measured mapping before admitting media for this stream.
-	bool InstallCaptureAnchor(RICON_MediaStreamBinding source, RICON_MediaCaptureAnchor anchor, int nowMs)
+	bool InstallCaptureAnchor(RICON_MediaStreamBinding source, RICON_MediaCaptureAnchor anchor, int nowMs, bool rollingTestCapture = false)
 	{
 		if (!source || !RICON_MediaCaptureClock.ValidAnchor(anchor, source)) return false;
 		RICON_MediaStreamScope scope = FindScope(source.m_iSessionEpoch, source.m_iLeaseId);
 		if (!scope || scope.m_CaptureAnchor || scope.m_bRawCaptureAccepted || !IsSourceCurrent(source, m_Lifecycle, nowMs)) return false;
 		if (!ObserveTime(nowMs)) return false;
 		scope.m_CaptureAnchor = anchor.CloneAnchor();
+		scope.m_iCaptureFirstSequence = scope.m_iFirstSequence;
+		scope.m_bRollingTestCapture = rollingTestCapture;
+		if (rollingTestCapture) scope.m_iRollingFrameCount = RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
+		return true;
+	}
+
+	bool ExtendRollingTestCapture(RICON_MediaStreamBinding source, int nowMs, int priorFrames, out int windowEndMs,
+		int measuredOfferMs = -1, int localWitnessMs = -1)
+	{
+		windowEndMs = -1;
+		if (!IsSourceCurrent(source, m_Lifecycle, nowMs)) return false;
+		RICON_MediaStreamScope scope = FindScope(source.m_iSessionEpoch, source.m_iLeaseId);
+		if (!scope.m_bRollingTestCapture || scope.m_bTestCaptureSealed || scope.m_iRollingFrameCount != priorFrames
+			|| !RICON_MediaCaptureClock.CanExtendRollingTestWindow(priorFrames)) return false;
+		ref RICON_MediaCaptureEnvelope oldEnd = RICON_MediaCaptureClock.LastRollingTestFrame(scope.m_CaptureAnchor, source, priorFrames);
+		if (!oldEnd || nowMs >= oldEnd.m_iUpperMs) return false;
+		int frames = priorFrames + RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
+		bool prepareSuccessor = priorFrames == RICON_MediaCaptureClock.MAX_ROLLING_TEST_FRAMES;
+		int anchorFrames = frames;
+		ref RICON_MediaCaptureAnchor extended;
+		if (prepareSuccessor)
+		{
+			if (measuredOfferMs >= 0)
+				extended = RICON_MediaCaptureClock.MeasureRollingTestSuccessor(scope.m_CaptureAnchor, source, measuredOfferMs, nowMs, localWitnessMs);
+			else extended = RICON_MediaCaptureClock.PrepareRollingTestSuccessor(scope.m_CaptureAnchor, source);
+			anchorFrames = RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
+		}
+		else extended = RICON_MediaCaptureClock.ExtendRollingTestClock(scope.m_CaptureAnchor, source, priorFrames);
+		ref RICON_MediaCaptureEnvelope end = RICON_MediaCaptureClock.LastRollingTestFrame(extended, source, anchorFrames);
+		if (!end || !ObserveTime(nowMs)) return false;
+		if (prepareSuccessor) scope.m_RollingSuccessor = extended;
+		else scope.m_CaptureAnchor = extended;
+		scope.m_iRollingFrameCount = frames;
+		windowEndMs = end.m_iUpperMs;
+		return true;
+	}
+
+	bool SealDrainedTestCapture(RICON_MediaStreamBinding source, int nowMs)
+	{
+		if (!IsSourceCurrent(source, m_Lifecycle, nowMs)) return false;
+		RICON_MediaStreamScope scope = FindScope(source.m_iSessionEpoch, source.m_iLeaseId);
+		if (!scope.m_CaptureAnchor || !scope.m_Queue.IsEmpty() || scope.m_bTestCaptureSealed) return false;
+		if (scope.m_bRollingTestCapture)
+		{
+			ref RICON_MediaCaptureEnvelope last = ReadLastRollingFrame(scope);
+			if (!last || nowMs <= last.m_iUpperMs) return false;
+		}
+		scope.m_bTestCaptureSealed = true;
+		return true;
+	}
+
+	int ReadRollingCutover(RICON_MediaStreamBinding source, int grantMs, int nowMs)
+	{
+		if (!IsSourceCurrent(source, m_Lifecycle, nowMs)) return -1;
+		RICON_MediaStreamScope scope = FindScope(source.m_iSessionEpoch, source.m_iLeaseId);
+		if (!scope.m_bRollingTestCapture) return -1;
+		if (scope.m_RollingSuccessor)
+		{
+			if (!scope.m_bRollingSuccessorStarted)
+			{
+				int oldCutover = RICON_MediaCaptureClock.FirstRollingSampleAfter(scope.m_CaptureAnchor, source, grantMs, RICON_MediaCaptureClock.MAX_ROLLING_TEST_FRAMES);
+				if (oldCutover >= 0) return oldCutover;
+			}
+			return RICON_MediaCaptureClock.FirstRollingSampleAfter(scope.m_RollingSuccessor, source, grantMs);
+		}
+		return RICON_MediaCaptureClock.FirstRollingSampleAfter(scope.m_CaptureAnchor, source, grantMs, scope.m_iRollingFrameCount);
+	}
+
+	protected static RICON_MediaCaptureAnchor CaptureAnchorForSample(RICON_MediaStreamScope scope, int firstSampleIndex)
+	{
+		if (scope.m_RollingSuccessor && firstSampleIndex >= scope.m_RollingSuccessor.m_iFirstSampleIndex)
+			return scope.m_RollingSuccessor;
+		return scope.m_CaptureAnchor;
+	}
+
+	protected static RICON_MediaCaptureEnvelope ReadLastRollingFrame(RICON_MediaStreamScope scope)
+	{
+		if (scope.m_RollingSuccessor)
+			return RICON_MediaCaptureClock.LastRollingTestFrame(scope.m_RollingSuccessor, scope.m_Binding);
+		return RICON_MediaCaptureClock.LastRollingTestFrame(scope.m_CaptureAnchor, scope.m_Binding, scope.m_iRollingFrameCount);
+	}
+
+	bool PromoteRollingTestSuccessor(RICON_MediaStreamBinding source, int nowMs, int firstSampleIndex, out int windowEndMs)
+	{
+		windowEndMs = -1;
+		if (!IsSourceCurrent(source, m_Lifecycle, nowMs)) return false;
+		RICON_MediaStreamScope scope = FindScope(source.m_iSessionEpoch, source.m_iLeaseId);
+		int precedingFrames = RICON_MediaCaptureClock.MAX_ROLLING_TEST_FRAMES;
+		if (!scope.m_bRollingTestCapture || scope.m_bTestCaptureSealed || !scope.m_bRollingSuccessorStarted
+			|| scope.m_iRollingFrameCount != RICON_MediaCaptureClock.PREPARED_ROLLING_TEST_FRAMES
+			|| !scope.m_RollingSuccessor || scope.m_RollingSuccessor.m_iFirstSampleIndex != firstSampleIndex
+			|| scope.m_iCaptureFirstSequence >= int.MAX - precedingFrames) return false;
+		// Once the successor starts, newly arriving frames of the preceding range cannot enter the FIFO.
+		if (!scope.m_Queue.IsEmpty() && scope.m_Queue[0].m_iFirstSampleIndex < firstSampleIndex) return false;
+		ref RICON_MediaCaptureEnvelope end = ReadLastRollingFrame(scope);
+		if (!end || nowMs >= end.m_iUpperMs || !ObserveTime(nowMs)) return false;
+		scope.m_CaptureAnchor = scope.m_RollingSuccessor;
+		scope.m_RollingSuccessor = null;
+		scope.m_bRollingSuccessorStarted = false;
+		scope.m_iCaptureFirstSequence += precedingFrames;
+		scope.m_iRollingFrameCount = RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
+		windowEndMs = end.m_iUpperMs;
+		return true;
+	}
+
+	bool AdvanceTestCapture(RICON_MediaStreamBinding source, RICON_MediaCaptureAnchor next, int priorFrameCount, int nowMs,
+		int maxFrames = RICON_MediaCaptureClock.TEST_WINDOW_MAX_FRAMES)
+	{
+		if (!IsSourceCurrent(source, m_Lifecycle, nowMs) || !RICON_MediaCaptureClock.ValidAnchor(next, source)) return false;
+		RICON_MediaStreamScope scope = FindScope(source.m_iSessionEpoch, source.m_iLeaseId);
+		if (!scope.m_bTestCaptureSealed || !scope.m_CaptureAnchor || !scope.m_Queue.IsEmpty()) return false;
+		if (scope.m_bRollingTestCapture)
+		{
+			if (priorFrameCount != scope.m_iRollingFrameCount
+				|| !RICON_MediaCaptureClock.LastRollingTestFrame(next, source)) return false;
+		}
+		else if (priorFrameCount < 1 || priorFrameCount > maxFrames || maxFrames > RICON_MediaCaptureClock.GAME_TEST_CAPTURE_MAX_FRAMES)
+			return false;
+		RICON_MediaCaptureAnchor prior = scope.m_CaptureAnchor;
+		int samples = priorFrameCount * RICON_MediaPcmTestProfile.FRAME_SAMPLES;
+		if (prior.m_sTimebaseId != "game-open-rf" || next.m_sTimebaseId != prior.m_sTimebaseId
+			|| prior.m_iMappingRevision >= int.MAX - 1 || next.m_iMappingRevision != prior.m_iMappingRevision + 1
+			|| (!scope.m_bRollingTestCapture && prior.m_iValidUntilLocalMs - prior.m_iCaptureAnchorLocalMs
+				!= priorFrameCount * RICON_MediaCaptureClock.FIRST_TEST_FRAME_MS + 1)
+			|| prior.m_iFirstSampleIndex > int.MAX - samples || next.m_iFirstSampleIndex != prior.m_iFirstSampleIndex + samples
+			|| scope.m_iCaptureFirstSequence >= int.MAX - priorFrameCount
+			|| next.m_iCaptureAnchorLocalMs < prior.m_iValidUntilLocalMs
+			|| (scope.m_RollingSuccessor && next.m_iCaptureAnchorLocalMs < scope.m_RollingSuccessor.m_iValidUntilLocalMs)) return false;
+		ref RICON_MediaCaptureEnvelope last;
+		if (scope.m_bRollingTestCapture) last = ReadLastRollingFrame(scope);
+		else last = RICON_MediaCaptureClock.Map(prior, source, prior.m_iFirstSampleIndex, samples);
+		ref RICON_MediaCaptureEnvelope first = RICON_MediaCaptureClock.Map(next, source, next.m_iFirstSampleIndex, RICON_MediaPcmTestProfile.FRAME_SAMPLES);
+		if (!last || !first || first.m_iLowerMs <= last.m_iUpperMs || !ObserveTime(nowMs)) return false;
+		scope.m_CaptureAnchor = next.CloneAnchor();
+		scope.m_RollingSuccessor = null;
+		scope.m_bRollingSuccessorStarted = false;
+		scope.m_iCaptureFirstSequence += priorFrameCount;
+		scope.m_bTestCaptureSealed = false;
+		if (scope.m_bRollingTestCapture) scope.m_iRollingFrameCount = RICON_MediaCaptureClock.ROLLING_TEST_FRAMES;
 		return true;
 	}
 
@@ -325,14 +473,14 @@ class RICON_MediaStreamOwner
 			return RICON_EMediaIngressDecision.CLOCK_UNVERIFIED;
 		if (nowMs < 0 || nowMs < m_iLastNowMs || maxCaptureAgeMs <= 0) return RICON_EMediaIngressDecision.LEASE_INACTIVE;
 		int frameSamples = RICON_MediaPcmTestProfile.FRAME_SAMPLES;
-		if (sequence < scope.m_iFirstSequence || sequence >= int.MAX)
+		if (sequence < scope.m_iCaptureFirstSequence || sequence >= int.MAX)
 			windowDecision = RICON_EMediaWindowDecision.INVALID_SEQUENCE;
 		else if (firstSampleIndex < anchor.m_iFirstSampleIndex || firstSampleIndex > int.MAX - frameSamples)
 			windowDecision = RICON_EMediaWindowDecision.INVALID_SAMPLE_RANGE;
 		else
 		{
 			int offset = firstSampleIndex - anchor.m_iFirstSampleIndex;
-			if (offset % frameSamples != 0 || offset / frameSamples != sequence - scope.m_iFirstSequence)
+			if (offset % frameSamples != 0 || offset / frameSamples != sequence - scope.m_iCaptureFirstSequence)
 				windowDecision = RICON_EMediaWindowDecision.INVALID_SAMPLE_RANGE;
 		}
 		if (windowDecision != RICON_EMediaWindowDecision.INVALID_WINDOW) return RICON_EMediaIngressDecision.WINDOW_REJECTED;
@@ -374,7 +522,7 @@ class RICON_MediaStreamOwner
 			|| block.m_iSequence != sequence || block.m_iFirstSampleIndex != firstSampleIndex
 			|| block.m_iSampleCount != RICON_MediaPcmTestProfile.FRAME_SAMPLES || block.m_RfBudget || block.m_RfHistory
 			|| !block.m_Bytes || block.m_Bytes.Count() != RICON_MediaPcmTestProfile.PAYLOAD_BYTES
-			|| !RICON_MediaCaptureClock.MatchesMappedBounds(scope.m_CaptureAnchor, block.m_CaptureEnvelope,
+			|| !RICON_MediaCaptureClock.MatchesMappedBounds(CaptureAnchorForSample(scope, block.m_iFirstSampleIndex), block.m_CaptureEnvelope,
 				block.m_iCaptureLowerMs, block.m_iCaptureUpperMs)) return decision;
 		for (int index = 0; index < block.m_Bytes.Count(); index++)
 			if (block.m_Bytes[index] != payload[index]) return decision;
@@ -397,7 +545,7 @@ class RICON_MediaStreamOwner
 			if (block.m_iFirstSampleIndex < firstSampleIndex) continue;
 			if (block.m_iSampleCount != RICON_MediaPcmTestProfile.FRAME_SAMPLES || !block.m_Bytes
 				|| block.m_Bytes.Count() != RICON_MediaPcmTestProfile.PAYLOAD_BYTES
-				|| !RICON_MediaCaptureClock.MatchesMappedBounds(scope.m_CaptureAnchor, block.m_CaptureEnvelope,
+				|| !RICON_MediaCaptureClock.MatchesMappedBounds(CaptureAnchorForSample(scope, block.m_iFirstSampleIndex), block.m_CaptureEnvelope,
 					block.m_iCaptureLowerMs, block.m_iCaptureUpperMs)) return false;
 			staged.Insert(CopyQueuedMappedPcm(block));
 		}
@@ -433,12 +581,26 @@ class RICON_MediaStreamOwner
 			return RICON_EMediaIngressDecision.SENDER_MISMATCH;
 		if (!scope.m_Binding.Same(claimed)) return RICON_EMediaIngressDecision.BINDING_MISMATCH;
 		if (!scope.m_Ingress) return RICON_EMediaIngressDecision.CLOSED;
-		if (mapped && !scope.m_CaptureAnchor) return RICON_EMediaIngressDecision.CLOCK_UNVERIFIED;
+		if (mapped && (!scope.m_CaptureAnchor || scope.m_bTestCaptureSealed)) return RICON_EMediaIngressDecision.CLOCK_UNVERIFIED;
 		if (!mapped && scope.m_CaptureAnchor) return RICON_EMediaIngressDecision.CLOCK_UNVERIFIED;
 		RICON_MediaCaptureEnvelope envelope;
+		bool startsSuccessor;
 		if (mapped)
 		{
-			envelope = RICON_MediaCaptureClock.Map(scope.m_CaptureAnchor, scope.m_Binding, firstSampleIndex, sampleCount);
+			RICON_MediaCaptureAnchor anchor = CaptureAnchorForSample(scope, firstSampleIndex);
+			startsSuccessor = scope.m_RollingSuccessor && anchor == scope.m_RollingSuccessor;
+			if (scope.m_bRollingSuccessorStarted && !startsSuccessor)
+			{
+				windowDecision = RICON_EMediaWindowDecision.INVALID_SEQUENCE;
+				return RICON_EMediaIngressDecision.WINDOW_REJECTED;
+			}
+			if (scope.m_RollingSuccessor && sampleCount > 0)
+			{
+				int windowEnd = scope.m_RollingSuccessor.m_iFirstSampleIndex;
+				if (startsSuccessor) windowEnd += RICON_MediaCaptureClock.ROLLING_TEST_FRAMES * RICON_MediaPcmTestProfile.FRAME_SAMPLES;
+				if (firstSampleIndex > windowEnd - sampleCount) return RICON_EMediaIngressDecision.CLOCK_UNVERIFIED;
+			}
+			envelope = RICON_MediaCaptureClock.Map(anchor, scope.m_Binding, firstSampleIndex, sampleCount);
 			if (!envelope) return RICON_EMediaIngressDecision.CLOCK_UNVERIFIED;
 			captureLowerMs = envelope.m_iLowerMs;
 			captureUpperMs = envelope.m_iUpperMs;
@@ -452,10 +614,14 @@ class RICON_MediaStreamOwner
 				return RICON_EMediaIngressDecision.CAPTURE_EXPIRED;
 		}
 		if (!ObserveTime(nowMs) || !Current(claimed.m_iLeaseId, scope, nowMs)) return RICON_EMediaIngressDecision.LEASE_INACTIVE;
-		if (scope.m_Queue.Count() >= m_iMaxQueued) return RICON_EMediaIngressDecision.QUEUE_FULL;
+		bool queueFull = scope.m_Queue.Count() >= m_iMaxQueued;
+		if (queueFull && !scope.m_bRollingTestCapture) return RICON_EMediaIngressDecision.QUEUE_FULL;
 		RICON_EMediaIngressDecision decision = scope.m_Ingress.Accept(claimed, authenticatedPlayerId, authenticatedConnectionId,
 			nowMs, captureLowerMs, captureUpperMs, sequence, firstSampleIndex, sampleCount, payload, windowDecision);
 		if (decision != RICON_EMediaIngressDecision.ACCEPTED) return decision;
+		if (startsSuccessor) scope.m_bRollingSuccessorStarted = true;
+		// A frame lost to congestion still advances the validated rolling sequence and cannot be replayed.
+		if (queueFull) return RICON_EMediaIngressDecision.QUEUE_FULL;
 		RICON_QueuedMediaBlock block = new RICON_QueuedMediaBlock();
 		block.m_Binding = scope.m_Binding.CloneBinding();
 		block.m_iSequence = sequence;
@@ -465,7 +631,7 @@ class RICON_MediaStreamOwner
 		block.m_iCaptureUpperMs = captureUpperMs;
 		block.m_CaptureEnvelope = envelope;
 		if (!mapped) scope.m_bRawCaptureAccepted = true;
-		foreach (int value : payload) block.m_Bytes.Insert(value);
+		block.m_Bytes.InsertAll(payload);
 		scope.m_Queue.Insert(block);
 		return decision;
 	}
@@ -476,6 +642,8 @@ class RICON_MediaStreamOwner
 		if (!scope || (scope.m_DirectRoutes && scope.m_DirectRoutes != fanout)) return null;
 		if (!ObserveTime(nowMs) || !Current(leaseId, scope, nowMs) || scope.m_Queue.IsEmpty()) return null;
 		RICON_QueuedMediaBlock block = scope.m_Queue[0];
+		// Completed RF intervals exclude their ending tick. Preserve the block until a later tick can cover it.
+		if (fanout && block.m_CaptureEnvelope && block.m_CaptureEnvelope.m_iUpperMs >= nowMs) return null;
 		scope.m_Queue.RemoveOrdered(0);
 		return block;
 	}
@@ -486,6 +654,13 @@ class RICON_MediaStreamOwner
 		if (!scope || !ObserveTime(nowMs)) return false;
 		scope.Retire();
 		return true;
+	}
+
+	void RetireActiveScopes()
+	{
+		// Keep closed lease markers until normal synchronization observes termination.
+		foreach (int leaseId, RICON_MediaStreamScope scope : m_Scopes)
+			scope.Retire();
 	}
 
 	void Close()

@@ -86,6 +86,7 @@ class RICON_PairEndpoint
 {
 	ref RICON_RadioObservation m_Observation;
 	ref RICON_RadioRfProfile m_Profile;
+	int m_iAntennaReadUpperMs = -1;
 }
 
 class RICON_PairServiceLimits
@@ -139,6 +140,7 @@ class RICON_PairResult
 	bool m_bHasRxEnvironment;
 	int m_iRxEnvironmentRevision;
 	ref RICON_TemporalRxEnvironment m_RxEnvironment;
+	ref RICON_TemporalRxEnvironment m_CleanRxEnvironment;
 }
 
 class RICON_PairServiceResult
@@ -388,7 +390,7 @@ class RICON_PairService
 			if (l.m_iRxGeneration > 0 && environment.m_iRxGeneration > 0 && environment.m_iRxGeneration != l.m_iRxGeneration) return row;
 			row.m_bHasRxEnvironment = input.m_bPublishCleanRxEnvironments || environment.m_bHasInterference;
 			if (row.m_bHasRxEnvironment) row.m_iRxEnvironmentRevision = environment.m_iRevision;
-			if (row.m_bHasRxEnvironment && l.m_iRxGeneration > 0 && environment.m_iRxGeneration == l.m_iRxGeneration
+			if (l.m_iRxGeneration > 0 && environment.m_iRxGeneration == l.m_iRxGeneration
 				&& RICON_TemporalSnapshots.ValidKey(environment.m_sTimebaseId)
 				&& environment.m_iObservedAtMs <= int.MAX - environment.m_iTtlMs)
 			{
@@ -402,7 +404,8 @@ class RICON_PairService
 				snapshot.m_iUntilMs = environment.m_iObservedAtMs + environment.m_iTtlMs;
 				snapshot.m_fNoisePlusInterferenceDbm = environment.m_fNoisePlusInterferenceDbm;
 				snapshot.m_sTimebaseId = environment.m_sTimebaseId;
-				row.m_RxEnvironment = snapshot;
+				if (row.m_bHasRxEnvironment) row.m_RxEnvironment = snapshot;
+				else row.m_CleanRxEnvironment = snapshot;
 			}
 			context = environment.m_Context;
 		}

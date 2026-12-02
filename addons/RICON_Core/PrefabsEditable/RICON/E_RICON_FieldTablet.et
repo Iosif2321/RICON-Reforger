@@ -1,0 +1,27 @@
+GenericEntity : "{13772C903CB5E4F7}Prefabs/Items/Equipment/Maps/Map_Paper_01/PaperMap_01_folded.et" {
+ ID "A3566F7A450E14B2"
+ components {
+  SCR_EditableEntityComponent "{A3566F7A450E14B3}" : "{996046FE206C699A}Prefabs/Editor/Components/Default_SCR_EditableEntityComponent.ct" {
+   m_UIInfo SCR_EditableEntityUIInfo "{A3566F7A450E14B4}" {
+    Name "RICON Полевой планшет"
+   }
+  }
+  RICON_FieldTabletComponent "{A3566F7A450E14B5}" {}
+  ActionsManagerComponent "{508AB5952B584B2E}" {
+   ActionContexts {
+    UserActionContext "{A3566F7A450E14B7}" {
+     ContextName "ricon_tablet_map"
+     Position PointInfo "{A3566F7A450E14B8}" {
+      Offset 0 0.05 0
+     }
+     Radius 1.25
+    }
+   }
+   additionalActions {
+    RICON_OpenFieldTabletAction "{A3566F7A450E14B9}" {
+     ParentContextList { "ricon_tablet_map" }
+    }
+   }
+  }
+ }
+}

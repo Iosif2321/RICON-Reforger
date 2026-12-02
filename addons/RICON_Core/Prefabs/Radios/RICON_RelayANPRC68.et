@@ -1,6 +1,22 @@
 GenericEntity : "{3970132A45D84B8E}Prefabs/Radios/RICON_ManagedRxANPRC68.et" {
  ID "E48B4DE8433B40E0"
  components {
+  ActionsManagerComponent "{508AB5952B584B2E}" {
+   ActionContexts {
+    UserActionContext "{E26A17C070A00072}" {
+     ContextName "ricon_infrastructure_panel"
+     Position PointInfo "{E26A17C070A00073}" { Offset 0 0.25 0 }
+     Radius 2.5
+    }
+   }
+   additionalActions {
+    RICON_OpenInfrastructurePanelAction "{E26A17C070A00070}" {
+     ParentContextList {
+      "ricon_infrastructure_panel"
+     }
+    }
+   }
+  }
   RICON_RelayStationComponent "{290D45E324C14AF1}" {
   }
  }

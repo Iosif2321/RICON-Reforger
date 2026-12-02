@@ -1,0 +1,9 @@
+GenericEntity : "{40B8B559FB29ADCA}Prefabs/Radios/RICON_DemoPocket.et" {
+ ID "84E10C567A912FB3"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "station-prc152a" }
+  RICON_GameRadioEquipmentComponent "{C764D39BF2D61054}" {
+   m_bModernUSPanel 1
+  }
+ }
+}

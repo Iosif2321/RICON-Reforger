@@ -14,28 +14,36 @@ class RICON_TS3GameBridge
 	static const string ROUTE_RESPONSE_PATH = "$profile:ricon-ts3-route-response.txt";
 	static const int TAB_ATTEMPT_MS = 3000;
 
-	static bool Requested()
+	static bool FeatureRequested(string flag)
 	{
 		string enabled;
-		return System.GetCLIParam("riconTS3Live", enabled) && enabled == "1";
+		return !RICON_StartupStatusProtocol.InGameVoiceRequested() && !RICON_StartupStatusProtocol.InGameVoiceEffective()
+			&& System.GetCLIParam(flag, enabled) && enabled == "1";
+	}
+
+	static bool Requested()
+	{
+		return FeatureRequested("riconTS3Live");
 	}
 
 	static bool PttRequested()
 	{
-		string enabled;
-		return System.GetCLIParam("riconTS3Ptt", enabled) && enabled == "1";
+		return FeatureRequested("riconTS3Ptt");
 	}
 
 	static bool TabBindingRequested()
 	{
-		string enabled;
-		return System.GetCLIParam("riconTS3Binding", enabled) && enabled == "1";
+		return FeatureRequested("riconTS3Binding");
 	}
 
 	static bool RouteRequested()
 	{
-		string enabled;
-		return System.GetCLIParam("riconTS3Route", enabled) && enabled == "1";
+		return FeatureRequested("riconTS3Route");
+	}
+
+	static bool VoiceInputRequested()
+	{
+		return Requested() || PttRequested() || TabBindingRequested() || RouteRequested() || FeatureRequested("riconTS3Proof");
 	}
 
 	static bool ParseRouteQuery(string row, out string nonce, out int sequence)
@@ -660,7 +668,8 @@ modded class ArmaReforgerScripted
 					if (route == "INACTIVE" && m_bRICON_TS3RouteAnswerActive) route = "ACTIVE";
 				}
 				string bridge = "Transport: stock VoN";
-				if (m_RICON_TS3LiveEnabled || m_bRICON_TS3TabEnabled || m_RICON_TS3PttEnabled || m_RICON_TS3RouteEnabled)
+				if (RICON_StartupStatusProtocol.InGameVoiceEffective()) bridge = "Transport: RICON experimental";
+				else if (m_RICON_TS3LiveEnabled || m_bRICON_TS3TabEnabled || m_RICON_TS3PttEnabled || m_RICON_TS3RouteEnabled)
 					bridge = string.Format("TS3 metadata  tab=%1  PTT=%2  route=%3", m_bRICON_TS3TabEnabled, m_RICON_TS3PttEnabled, route);
 				m_RICON_RadioDevHud.Update(SCR_PlayerController.Cast(GetPlayerController()), bridge);
 			}

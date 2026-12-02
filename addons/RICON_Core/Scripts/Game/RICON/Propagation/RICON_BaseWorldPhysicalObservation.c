@@ -227,11 +227,41 @@ class RICON_BaseWorldPhysicalObservationSource : RICON_PhysicalObservationSource
         if (trace.TraceEnt)
         {
             witness.m_sEntityIdentity = trace.TraceEnt.ToString();
+            witness.m_sClassName = trace.TraceEnt.ClassName();
+            EntityPrefabData prefabData = trace.TraceEnt.GetPrefabData();
+            if (prefabData)
+            {
+                witness.m_sPrefabName = prefabData.GetPrefabName();
+            }
+        }
+        GameMaterial mat = trace.SurfaceProps;
+        if (mat)
+        {
+            BallisticInfo ballistic = mat.GetBallisticInfo();
+            if (ballistic)
+            {
+                witness.m_bHasBallisticInfo = true;
+                witness.m_fBallisticDensity = ballistic.GetDensity();
+                witness.m_fBallisticThicknessM = ballistic.GetThickness();
+                witness.m_bIsWaterSurface = ballistic.IsWaterSurface();
+            }
         }
         witness.m_iColliderIndex = trace.ColliderIndex;
         witness.m_iNodeIndex = trace.NodeIndex;
         witness.m_vNormal = trace.TraceNorm;
         witness.m_sMaterial = trace.TraceMaterial;
         return witness;
+    }
+
+    //------------------------------------------------------------------------------------------------
+    //! Выполнить многошаговую трассировку преград вдоль луча txPos -> rxPos (Ф-02) с возвратом детального лога
+    RICON_ObstacleRayTraceResult TraceObstacleRay(vector txPos, vector rxPos, RICON_ObstacleRayTraceConfig config = null)
+    {
+        if (!Ready())
+        {
+            return null;
+        }
+        ref RICON_BaseWorldObstacleRayTraceSource raySource = new RICON_BaseWorldObstacleRayTraceSource(m_World, null, true);
+        return RICON_WorldObstacleRayTracer.TraceAndEvaluate(txPos, rxPos, raySource, config);
     }
 }

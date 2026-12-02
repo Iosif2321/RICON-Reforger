@@ -1,0 +1,9 @@
+GenericEntity : "{A4F047F5B751B272}Prefabs/Radios/Atlas/RICON_AtlasItem.et" {
+ ID "718BA7A3DF214250"
+ components {
+  RICON_AtlasItemComponent "{CF63ABBF190B61F4}" { m_sFactoryType "dtcs" }
+  RICON_RadioModuleItemComponent "{2D014FC12F90441F}" {
+   m_sAuthoredModule "prc163.dtcs"
+  }
+ }
+}

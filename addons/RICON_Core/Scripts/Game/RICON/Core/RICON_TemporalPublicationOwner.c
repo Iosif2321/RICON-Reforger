@@ -132,8 +132,15 @@ class RICON_TemporalPublicationOwner : RICON_TemporalAuthorityJournal
             tickMs, linkId, binding.m_iLeaseId, binding.m_iTxDeviceId, binding.m_iTxTransceiverIndex,
             binding.m_iRxDeviceId, binding.m_iRxTransceiverIndex, typename.EnumToString(RICON_ELinkState, snapshot.m_eState), snapshot.m_fQuality);
         if (entry.m_bHasRfPowers && entry.m_iRfPowerTickMs == tickMs)
+        {
             PrintFormat("[RICON_DEV] SERVER RF_POWER link=%1 rxDbm=%2 noiseDbm=%3 modelMs=%4 environment=%5",
                 linkId, entry.m_fRxPowerDbm, entry.m_fNoiseDbm, entry.m_iRfModelMs, entry.m_RxEnvironment != null);
+            RICON_TemporalRxEnvironment environment = entry.m_RxEnvironment;
+            if (environment)
+                PrintFormat("[RICON_DEV] SERVER RX_ENVIRONMENT link=%1 player=%2 generation=%3 revision=%4 tick=%5 noisePlusInterferenceDbm=%6 sinrDb=%7",
+                    linkId, expected.m_iListenerPlayerId, environment.m_iRxGeneration, environment.m_iRevision,
+                    tickMs, environment.m_fNoisePlusInterferenceDbm, entry.m_fRxPowerDbm - environment.m_fNoisePlusInterferenceDbm);
+        }
     }
     int GetMediaGeometryRevision() { return m_iGeometryRevision; }
 

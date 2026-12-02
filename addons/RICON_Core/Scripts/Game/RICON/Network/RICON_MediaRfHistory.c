@@ -2,12 +2,15 @@ class RICON_MediaRfHistoryEntry
 {
 	int m_iValidFromMs, m_iValidUntilMs;
 	ref RICON_TemporalRfBudget m_Budget;
+	// Only server records with a qualified motion bound can be joined.
+	float m_fMotionFrequencyMHz;
 
 	RICON_MediaRfHistoryEntry CloneEntry()
 	{
 		RICON_MediaRfHistoryEntry copy = new RICON_MediaRfHistoryEntry();
 		copy.m_iValidFromMs = m_iValidFromMs;
 		copy.m_iValidUntilMs = m_iValidUntilMs;
+		copy.m_fMotionFrequencyMHz = m_fMotionFrequencyMHz;
 		if (m_Budget) copy.m_Budget = m_Budget.CloneBudget();
 		return copy;
 	}
@@ -24,6 +27,12 @@ class RICON_MediaFreeSpaceMotionLimits
 	int m_iMaxSpanMs, m_iMaxSampleTimeErrorMs;
 	float m_fFrequencyMHz, m_fMinDistanceM, m_fMaxDistanceM;
 	float m_fDistanceErrorM, m_fMaxRelativeSpeedMps, m_fMaxLossVariationDb;
+
+	bool CoversSampleSkew(int startSkewMs, int finishSkewMs)
+	{
+		return startSkewMs >= 0 && finishSkewMs >= 0
+			&& startSkewMs <= m_iMaxSampleTimeErrorMs && finishSkewMs <= m_iMaxSampleTimeErrorMs;
+	}
 }
 
 //! One exact route. Only the server authority may record completed, physically qualified intervals.
@@ -129,7 +138,9 @@ class RICON_MediaRfHistory
 		if (!RICON_MediaWireRfV2.ValidPowerDbm(boundedPowerDbm)) return false;
 		RICON_TemporalRfBudget budget = start.CloneBudget();
 		budget.m_fRxPowerDbm = boundedPowerDbm;
-		return RecordCompleted(route, start.m_iTickMs, finish.m_iTickMs, budget, nowMs);
+		if (!RecordCompleted(route, start.m_iTickMs, finish.m_iTickMs, budget, nowMs)) return false;
+		m_Entries[m_Entries.Count() - 1].m_fMotionFrequencyMHz = frequencyMHz;
+		return true;
 	}
 
 	protected static bool ValidFreeSpaceSample(RICON_TemporalRfBudget sample)
@@ -142,7 +153,8 @@ class RICON_MediaRfHistory
 	}
 
 	//! The caller independently checks current branch rights before applying the selected budget.
-	RICON_MediaRfHistoryEntry Select(RICON_MediaEgressRoute route, RICON_MediaCaptureEnvelope envelope, int nowMs, bool observe = true)
+	RICON_MediaRfHistoryEntry Select(RICON_MediaEgressRoute route, RICON_MediaCaptureEnvelope envelope, int nowMs,
+		bool observe = true, bool joinCertifiedMotion = false)
 	{
 		if (!Matches(route, nowMs) || !envelope || envelope.m_sTimebaseId != m_sTimebaseId) return null;
 		if (!m_Route.m_Source.Same(envelope.m_Binding) || envelope.m_iMappingRevision <= 0) return null;
@@ -155,13 +167,24 @@ class RICON_MediaRfHistory
 		if (envelope.m_iLowerMs == envelope.m_iUpperMs && envelope.m_iLowerSubUs >= envelope.m_iUpperSubUs) return null;
 
 		if (observe) Advance(nowMs);
+		ref RICON_MediaRfHistoryEntry combined;
 		foreach (RICON_MediaRfHistoryEntry entry : m_Entries)
 		{
-			if (entry.m_iValidFromMs > envelope.m_iLowerMs) break;
-			if (nowMs - entry.m_iValidFromMs >= m_iMaxAgeMs) continue;
-			if (!RICON_TemporalClock.ContainsInterval(envelope.m_iLowerMs, envelope.m_iLowerSubUs,
-				envelope.m_iUpperMs, envelope.m_iUpperSubUs, entry.m_iValidFromMs, entry.m_iValidUntilMs)) continue;
-			return entry.CloneEntry();
+			if (!combined)
+			{
+				if (entry.m_iValidFromMs > envelope.m_iLowerMs) break;
+				if (entry.m_iValidUntilMs <= envelope.m_iLowerMs || nowMs - entry.m_iValidFromMs >= m_iMaxAgeMs) continue;
+				if (envelope.m_iUpperMs < entry.m_iValidUntilMs) return entry.CloneEntry();
+				if (!joinCertifiedMotion || entry.m_fMotionFrequencyMHz <= 0) return null;
+				combined = entry.CloneEntry();
+				continue;
+			}
+			if (entry.m_iValidFromMs != combined.m_iValidUntilMs || entry.m_fMotionFrequencyMHz != combined.m_fMotionFrequencyMHz
+				|| entry.m_Budget.m_fNoiseDbm != combined.m_Budget.m_fNoiseDbm
+				|| entry.m_Budget.m_fBandwidthHz != combined.m_Budget.m_fBandwidthHz) return null;
+			combined.m_iValidUntilMs = entry.m_iValidUntilMs;
+			combined.m_Budget.m_fRxPowerDbm = Math.Min(combined.m_Budget.m_fRxPowerDbm, entry.m_Budget.m_fRxPowerDbm);
+			if (envelope.m_iUpperMs < combined.m_iValidUntilMs) return combined;
 		}
 		return null;
 	}

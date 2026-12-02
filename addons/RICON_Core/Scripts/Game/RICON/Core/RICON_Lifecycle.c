@@ -569,6 +569,34 @@ class RICON_LifecycleStateMachine
 		return result;
 	}
 
+	//! Trusted idle carried-radio retune. The caller retires changed physical slot registrations first.
+	RICON_LifecycleResult UpdateIdleCarriedChannels(int nowMs, int expectedEpoch, RICON_LifecycleDevice expected,
+		array<ref RICON_LifecycleCatalogPair> channels)
+	{
+		RICON_LifecycleResult result = NewResult(RICON_ELifecycleResult.OK);
+		if (!m_bReady) return SetCode(result, RICON_ELifecycleResult.NOT_READY);
+		if (nowMs < 0) return SetCode(result, RICON_ELifecycleResult.MALFORMED);
+		if (expectedEpoch != m_iSessionEpoch) return SetCode(result, RICON_ELifecycleResult.INVALID_SESSION);
+		if (!BeginEvent(nowMs, result)) return result;
+		if (!expected || !expected.IsValid() || expected.m_eKind != RICON_EDeviceKind.CARRIED
+			|| !expected.m_bPowered || !channels || channels.IsEmpty()) return SetCode(result, RICON_ELifecycleResult.MALFORMED);
+		RICON_LifecycleDevice current = FindDevice(expected.m_iDeviceId);
+		if (!current) return SetCode(result, RICON_ELifecycleResult.UNKNOWN_DEVICE);
+		if (!current.EqualsDevice(expected)) return SetCode(result, RICON_ELifecycleResult.REQUEST_CONFLICT);
+		if (FindActiveLeaseByDevice(expected.m_iDeviceId)) return SetCode(result, RICON_ELifecycleResult.DEVICE_BUSY);
+
+		RICON_LifecycleDevice updated = expected.CloneDevice();
+		updated.m_aAllowed.Clear();
+		foreach (RICON_LifecycleCatalogPair pair : channels)
+		{
+			if (!pair) return SetCode(result, RICON_ELifecycleResult.MALFORMED);
+			updated.m_aAllowed.Insert(new RICON_LifecycleCatalogPair(pair.m_iNetworkTypeId, pair.m_iChannelId));
+		}
+		if (!updated.IsValid()) return SetCode(result, RICON_ELifecycleResult.MALFORMED);
+		current.m_aAllowed = updated.m_aAllowed;
+		return result;
+	}
+
 	//! Pure TX catalogue/lease removal; caller separately retires RX registrations and client grants.
 	//! Current-catalogue RX gates deny first, so resource teardown may follow this removal.
 	//! Apply returned lifecycle effects through the manager only after this method returns.
@@ -953,6 +981,20 @@ class RICON_LifecycleStateMachine
 		if (!device)
 			return null;
 		return device.CloneDevice();
+	}
+
+	bool CanUsePoweredDevice(int deviceId, int playerId, int networkId, int channelId, int nowMs)
+	{
+		if (!CanQueryAt(nowMs) || deviceId <= 0) return false;
+		RICON_LifecycleDevice device = FindDevice(deviceId);
+		return device && device.m_bPowered && device.CanAccess(playerId) && device.Allows(networkId, channelId);
+	}
+
+	bool HasActiveDeviceLease(int deviceId, int nowMs)
+	{
+		if (!CanQueryAt(nowMs) || deviceId <= 0) return false;
+		RICON_LifecycleLease lease = FindActiveLeaseByDevice(deviceId);
+		return lease && lease.IsAuthorityLiveAt(nowMs);
 	}
 
 	//! Read-only authority query at explicit lifecycle time; does not observe time or sweep expiry.

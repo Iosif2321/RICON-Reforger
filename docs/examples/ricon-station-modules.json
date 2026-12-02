@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "_comment": {
+    "file": "Серверный каталог station для стационарных реле и РЭП. На него ссылаются racks.slots.allowed для стоек с catalog: station. Поместите в тот же профиль сервера, что и ricon-radio-hardware.json.",
+    "identity": "Тип определяется каталогом и id. Шлюз rack.service.ethernet есть и в mobile. Одинаковые id и разъём не дают совместимость между каталогами.",
+    "values": "Условные параметры игрового стенда для оценки радиотракта и служебных датаграмм. Блок ew задаёт только тип и совместимый разъём для игровой роли."
+  },
+  "moduleCatalog": [
+    {"id": "rack.mast.radio", "kind": "radio", "socket": "mast.radio", "minMHz": 30, "maxMHz": 80, "txPowerDbm": 40, "rxSensitivityDbm": -116},
+    {"id": "rack.mast.antenna", "kind": "antenna", "socket": "mast.antenna", "minMHz": 30, "maxMHz": 80, "gainDb": 3},
+    {"id": "rack.service.ethernet", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "ethernet", "capacityBps": 64000, "delayMs": 4},
+    {"id": "rack.service.fiber", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "fiber", "capacityBps": 64000, "delayMs": 4},
+    {"id": "rack.service.optical", "kind": "gateway", "socket": "rack.service", "inputMedium": "radio", "outputMedium": "optical", "capacityBps": 64000, "delayMs": 12},
+    {"id": "rack.site.ew", "kind": "ew", "socket": "station.ew"}
+  ]
+}

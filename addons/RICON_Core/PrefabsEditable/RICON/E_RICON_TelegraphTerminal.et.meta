@@ -1,0 +1,7 @@
+MetaFileClass {
+ Name "{9C4E7A11B3020011}PrefabsEditable/RICON/E_RICON_TelegraphTerminal.et"
+ Configurations {
+  EntityTemplateResourceClass PC {}
+  EntityTemplateResourceClass HEADLESS : PC {}
+ }
+}
